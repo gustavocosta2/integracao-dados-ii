@@ -10,6 +10,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
   - [ADR 0001 — Persistência Poliglota](docs/adr/0001-arquitetura-poliglota-iot.md)
   - [ADR 0002 — MinIO e Camada Bronze](docs/adr/0002-object-storage-minio-e-camada-bronze.md)
   - [ADR 0003 — Modelagem NoSQL e Índices](docs/adr/0003-modelagem-nosql-e-indices.md)
+  - [ADR 0004 — Lakehouse com Apache Iceberg, Spark e Airflow](docs/adr/0004-lakehouse-iceberg-e-orquestracao.md)
 
 ### Entregas do Cronograma
 1. **Entrega 1 — Fundação (Semana 5):** infraestrutura Docker (`MinIO`, `MongoDB`, `Redis`, `Cassandra`, `Neo4j`), simulador de sensores IoT, modelagem NoSQL orientada a consultas e ingestão idempotente na camada Bronze.
