@@ -52,6 +52,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    - **MinIO Console (Camada Bronze e Warehouse Iceberg):** http://localhost:9001 (`minioadmin` / `minioadmin`)
    - **Neo4j Browser (Topologia em Grafo):** http://localhost:7474 (`neo4j` / `iot_neo4j_pass`)
    - **Spark Master UI (Cluster Spark):** http://localhost:18080
+   - **Apache Airflow UI (Orquestração DAG):** http://localhost:18082 (`admin` / `admin`)
 
 6. **Verificar Apache Spark + Iceberg lendo a camada Bronze (Entrega 2):**
    ```bash
@@ -68,6 +69,12 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    python -m iot_platform.jobs.silver_to_gold
    ```
 
+9. **Orquestrar e validar o pipeline completo via Apache Airflow (Entrega 2):**
+   - Acesse http://localhost:18082 (`admin` / `admin`) e dispare a DAG `iot_medallion_pipeline`, ou execute via CLI:
+   ```bash
+   docker exec id2-airflow airflow dags test iot_medallion_pipeline 2026-12-10
+   ```
+
 ## Testes e Qualidade
 
 - **Testes unitários e de regressão (sem precisar do Docker):**
@@ -80,7 +87,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
   ```
 - **Lint e padronização:**
   ```bash
-  ruff check src tests
+  ruff check src tests dags
   ```
 
 ## Fluxo Git do Repositório

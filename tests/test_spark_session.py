@@ -31,6 +31,17 @@ def test_spark_conf_contains_iceberg_and_s3a_settings() -> None:
     assert conf["spark.pyspark.driver.python"] == sys.executable
 
 
+def test_spark_conf_respects_driver_memory_and_shuffle_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("SPARK_DRIVER_MEMORY", "512m")
+    monkeypatch.setenv("SPARK_SHUFFLE_PARTITIONS", "2")
+    conf = build_spark_conf_dict(Settings())
+
+    assert conf["spark.driver.memory"] == "512m"
+    assert conf["spark.sql.shuffle.partitions"] == "2"
+
+
 @pytest.mark.skipif(
     os.getenv("RUN_INTEGRATION_TESTS", "0") != "1",
     reason="Defina RUN_INTEGRATION_TESTS=1 com MinIO ativo para validar leitura Spark.",

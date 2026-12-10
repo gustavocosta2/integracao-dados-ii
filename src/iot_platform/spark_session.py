@@ -36,6 +36,8 @@ def build_spark_conf_dict(settings: Settings) -> dict[str, str]:
             "org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider"
         ),
         "spark.sql.session.timeZone": "UTC",
+        "spark.sql.shuffle.partitions": os.getenv("SPARK_SHUFFLE_PARTITIONS", "4"),
+        "spark.driver.memory": os.getenv("SPARK_DRIVER_MEMORY", "768m"),
         "spark.ui.showConsoleProgress": "false",
         "spark.pyspark.python": sys.executable,
         "spark.pyspark.driver.python": sys.executable,
