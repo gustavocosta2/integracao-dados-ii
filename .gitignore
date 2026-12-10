@@ -21,5 +21,6 @@ venv/
 # Dados locais e volumes Docker
 data/
 minio_data/
+logs/
 *.parquet
 *.log

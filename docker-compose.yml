@@ -107,9 +107,62 @@ services:
       SPARK_WORKER_MEMORY: "1g"
     mem_limit: 1024m
 
+  airflow:
+    build:
+      context: .
+      dockerfile: infra/airflow/Dockerfile
+    container_name: id2-airflow
+    depends_on:
+      - minio
+    ports:
+      - "18082:8080"
+    environment:
+      HOME: /opt/airflow
+      PYTHONPATH: /opt/airflow/src
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: iot-local-airflow-secret
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-iot-datalake}
+      MONGO_URI: mongodb://mongodb:27017
+      MONGO_DB: ${MONGO_DB:-iot_catalog}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      CASSANDRA_HOSTS: cassandra
+      CASSANDRA_PORT: "9042"
+      CASSANDRA_KEYSPACE: ${CASSANDRA_KEYSPACE:-iot_timeseries}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-iot_neo4j_pass}
+      SPARK_MASTER: local[*]
+      SPARK_DRIVER_MEMORY: 512m
+      SPARK_SHUFFLE_PARTITIONS: "4"
+      ICEBERG_CATALOG: ${ICEBERG_CATALOG:-iot}
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src:/opt/airflow/src
+      - airflow_data:/opt/airflow/db
+      - airflow_ivy:/opt/airflow/.ivy2
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate
+        airflow users create --username admin --firstname Admin --lastname User --role Admin --email admin@example.com --password admin || true
+        exec airflow standalone
+    mem_limit: 3072m
+
 volumes:
   minio_data:
   mongo_data:
   redis_data:
   neo4j_data:
   cassandra_data:
+  airflow_data:
+  airflow_ivy:
