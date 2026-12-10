@@ -49,8 +49,14 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    ```
 
 5. **Interfaces locais para inspeção visual:**
-   - **MinIO Console (Camada Bronze):** http://localhost:9001 (`minioadmin` / `minioadmin`)
+   - **MinIO Console (Camada Bronze e Warehouse Iceberg):** http://localhost:9001 (`minioadmin` / `minioadmin`)
    - **Neo4j Browser (Topologia em Grafo):** http://localhost:7474 (`neo4j` / `iot_neo4j_pass`)
+   - **Spark Master UI (Cluster Spark):** http://localhost:18080
+
+6. **Verificar Apache Spark + Iceberg lendo a camada Bronze (Entrega 2):**
+   ```bash
+   python -m iot_platform.check_spark_bronze
+   ```
 
 ## Testes e Qualidade
 
