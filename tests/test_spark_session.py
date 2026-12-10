@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 import pytest
 
@@ -26,6 +27,8 @@ def test_spark_conf_contains_iceberg_and_s3a_settings() -> None:
     assert conf["spark.sql.catalog.iot.warehouse"] == "s3a://meu-lake/warehouse"
     assert conf["spark.hadoop.fs.s3a.path.style.access"] == "true"
     assert conf["spark.hadoop.fs.s3a.connection.ssl.enabled"] == "false"
+    assert conf["spark.pyspark.python"] == sys.executable
+    assert conf["spark.pyspark.driver.python"] == sys.executable
 
 
 @pytest.mark.skipif(
