@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import sys
+
 from pyspark.sql import SparkSession
 
 from iot_platform.config import Settings
@@ -34,12 +37,17 @@ def build_spark_conf_dict(settings: Settings) -> dict[str, str]:
         ),
         "spark.sql.session.timeZone": "UTC",
         "spark.ui.showConsoleProgress": "false",
+        "spark.pyspark.python": sys.executable,
+        "spark.pyspark.driver.python": sys.executable,
+        "spark.executorEnv.PYSPARK_PYTHON": sys.executable,
     }
 
 
 def build_spark_session(app_name: str, settings: Settings | None = None) -> SparkSession:
     """Cria uma SparkSession local ou conectada ao cluster configurada para Iceberg + MinIO."""
     resolved = settings or Settings()
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
     conf = build_spark_conf_dict(resolved)
     builder = SparkSession.builder.appName(app_name).master(resolved.spark_master)
     for key, value in conf.items():
