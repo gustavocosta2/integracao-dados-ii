@@ -58,6 +58,11 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    python -m iot_platform.check_spark_bronze
    ```
 
+7. **Executar job Bronze → Silver (Apache Iceberg):**
+   ```bash
+   python -m iot_platform.jobs.bronze_to_silver
+   ```
+
 ## Testes e Qualidade
 
 - **Testes unitários e de regressão (sem precisar do Docker):**

@@ -40,7 +40,15 @@ def build_spark_conf_dict(settings: Settings) -> dict[str, str]:
 def build_spark_session(app_name: str, settings: Settings | None = None) -> SparkSession:
     """Cria uma SparkSession local ou conectada ao cluster configurada para Iceberg + MinIO."""
     resolved = settings or Settings()
+    conf = build_spark_conf_dict(resolved)
     builder = SparkSession.builder.appName(app_name).master(resolved.spark_master)
-    for key, value in build_spark_conf_dict(resolved).items():
+    for key, value in conf.items():
         builder = builder.config(key, value)
-    return builder.getOrCreate()
+
+    spark = builder.getOrCreate()
+    # Garante configuracoes S3A mesmo quando o SparkContext ja foi inicializado antes no processo
+    hadoop_conf = spark.sparkContext._jsc.hadoopConfiguration()
+    for key, value in conf.items():
+        if key.startswith("spark.hadoop."):
+            hadoop_conf.set(key.removeprefix("spark.hadoop."), value)
+    return spark
