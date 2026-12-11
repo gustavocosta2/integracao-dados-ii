@@ -53,6 +53,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    - **Neo4j Browser (Topologia em Grafo):** http://localhost:7474 (`neo4j` / `iot_neo4j_pass`)
    - **Spark Master UI (Cluster Spark):** http://localhost:18080
    - **Apache Airflow UI (Orquestração DAG):** http://localhost:18082 (`admin` / `admin`)
+   - **Dashboard Streamlit (Camada Gold):** http://localhost:8501 (quando iniciado localmente)
 
 6. **Verificar Apache Spark + Iceberg lendo a camada Bronze (Entrega 2):**
    ```bash
@@ -75,6 +76,12 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    docker exec id2-airflow airflow dags test iot_medallion_pipeline 2026-12-10
    ```
 
+10. **Abrir o dashboard básico (Streamlit — Entrega 2):**
+    ```bash
+    streamlit run src/iot_platform/dashboard/app.py
+    ```
+    Acesse http://localhost:8501 no navegador para visualizar KPIs da camada Gold e alertas ativos no Redis.
+
 ## Testes e Qualidade
 
 - **Testes unitários e de regressão (sem precisar do Docker):**
@@ -83,7 +90,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
   ```
 - **Testes de integração ponta a ponta (com `docker compose up -d` ativo):**
   ```bash
-  RUN_INTEGRATION_TESTS=1 pytest tests/test_integration.py -v
+  RUN_INTEGRATION_TESTS=1 pytest -v
   ```
 - **Lint e padronização:**
   ```bash
