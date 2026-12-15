@@ -104,3 +104,32 @@ flowchart LR
 - **Orquestração (Airflow):** garante execução automatizada, ordem de dependências (`ingestão → Silver → Gold`), retries em caso de falha e reprocessamento seguro (*backfill*).
 - **Dashboard básico:** interface visual simples lendo a camada Gold para acompanhar saúde das máquinas e incidentes sem varrer os dados brutos da Bronze.
 
+## 6. Evolução da Arquitetura — Entrega 3 (Streaming, Alertas e Qualidade)
+
+Na **Entrega 3 (Integração Final)**, o simulador passa também a publicar eventos contínuos no **Apache Kafka** (modo **KRaft**), fechando o ciclo entre **tempo real (*Speed Layer*)**, **Lakehouse em lotes (*Batch Layer*)**, **alertas de anomalias** e **testes de qualidade de dados**.
+
+```mermaid
+flowchart LR
+    sim["Simulador IoT (Streaming)"] -->|"Eventos JSON (chave: machine_id)"| kafkaRaw["Kafka: iot.sensors.raw"]
+    sim -.->|"Contrato invalido / Erro persistente"| kafkaDlq["Kafka: iot.sensors.dlq"]
+
+    kafkaRaw -->|"Consumer Group (Tempo Real)"| streamProc["Processador Streaming + Detector de Anomalias"]
+    streamProc -->|"Alerta warning/critical"| kafkaAlerts["Kafka: iot.alerts.anomalies"]
+    streamProc -->|"Estado e TTL"| redis["Redis (alert:active:*)"]
+    streamProc -->|"Resumo de incidentes"| mongo["MongoDB (recent_alerts)"]
+    streamProc -->|"Relacoes Sensor -> Alerta"| neo4j["Neo4j (Grafo)"]
+    streamProc -->|"Micro-lotes raw"| minio["MinIO Bronze (JSONL)"]
+
+    minio -->|"Spark + Airflow + Data Quality"| lakehouse["Silver & Gold (Apache Iceberg)"]
+    lakehouse -->|"KPIs Analiticos"| dash["Dashboard Streamlit"]
+    redis -->|"Alertas ao vivo"| dash
+```
+
+### Plano em Micro-Entregas da Entrega 3
+1. **ADR 0005 e Arquitetura:** decisão do Kafka KRaft, tópicos (`iot.sensors.raw`, `iot.alerts.anomalies`, `iot.sensors.dlq`), resiliência e estratégia de qualidade.
+2. **Infraestrutura Kafka no Docker:** container `kafka` em modo KRaft sem ZooKeeper + criação automática dos tópicos e smoke check de conexão.
+3. **Produtor Streaming com Resiliência e Contrato:** publicação particionada por `machine_id`, validação Pydantic, retry com backoff e envio de falhas para `iot.sensors.dlq`.
+4. **Consumidor Streaming e Alertas de Anomalias:** *consumer group* processando leituras em tempo real, emitindo alertas para `iot.alerts.anomalies` e atualizando Redis, MongoDB, Neo4j e MinIO Bronze.
+5. **Testes de Qualidade de Dados (Data Quality):** suíte de checks automatizados validando invariantes nas camadas Bronze, Silver e Gold, integrada à DAG do Airflow.
+6. **Dashboard Tempo Real, Documentação Final e Demonstração ao Vivo:** painel atualizado com alertas streaming, guia de apresentação passo a passo e fluxo único de demonstração ao vivo.
+
