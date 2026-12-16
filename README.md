@@ -6,6 +6,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
 
 - Documentação completa da arquitetura: [docs/arquitetura.md](docs/arquitetura.md)
 - Catálogo da fábrica (máquinas, peças, sensores e faixas): [docs/dominio-fabrica.md](docs/dominio-fabrica.md)
+- Roteiro de apresentação e demonstração ao vivo: [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md)
 - Registros de Decisão Arquitetural (ADRs):
   - [ADR 0001 — Persistência Poliglota](docs/adr/0001-arquitetura-poliglota-iot.md)
   - [ADR 0002 — MinIO e Camada Bronze](docs/adr/0002-object-storage-minio-e-camada-bronze.md)
@@ -103,6 +104,12 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
     ```bash
     python -m iot_platform.quality.checks
     ```
+
+15. **Executar a demonstração ao vivo completa com um único comando (Kafka → NoSQL/Bronze → Silver → Gold → Quality):**
+    ```bash
+    python -m iot_platform.demo_live
+    ```
+    Consulte o passo a passo da apresentação em [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md).
 
 ## Testes e Qualidade
 

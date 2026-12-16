@@ -30,6 +30,11 @@ def load_cached_redis_alerts() -> pd.DataFrame:
     return data_loader.fetch_active_redis_alerts()
 
 
+@st.cache_data(ttl=15, show_spinner=False)
+def load_cached_kafka_alerts() -> pd.DataFrame:
+    return data_loader.fetch_recent_kafka_alerts()
+
+
 def render_dashboard() -> None:
     """Renderiza os indicadores, gráficos e tabelas do dashboard operacional."""
     topology = default_factory_topology()
@@ -53,6 +58,7 @@ def render_dashboard() -> None:
         return
 
     alerts_df = load_cached_redis_alerts()
+    kafka_alerts_df = load_cached_kafka_alerts()
 
     with st.sidebar:
         st.header("Filtros")
@@ -185,11 +191,22 @@ def render_dashboard() -> None:
             hide_index=True,
         )
 
-    st.subheader("Alertas Ativos em Tempo Real (Redis)")
-    if alerts_df.empty:
-        st.success("Nenhum alerta ativo no Redis no momento (ou TTL de 30 min expirado).")
-    else:
-        st.dataframe(alerts_df, use_container_width=True, hide_index=True)
+    st.subheader("Alertas em Tempo Real (Redis e Kafka)")
+    rt_left, rt_right = st.columns(2)
+
+    with rt_left:
+        st.caption("Estado rápido ativo no Redis (`alert:active:*`)")
+        if alerts_df.empty:
+            st.success("Nenhum alerta ativo no Redis no momento (ou TTL de 30 min expirado).")
+        else:
+            st.dataframe(alerts_df, use_container_width=True, hide_index=True)
+
+    with rt_right:
+        st.caption("Eventos recentes no tópico Kafka `iot.alerts.anomalies`")
+        if kafka_alerts_df.empty:
+            st.info("Nenhum alerta publicado no tópico Kafka até o momento.")
+        else:
+            st.dataframe(kafka_alerts_df, use_container_width=True, hide_index=True)
 
 
 if __name__ == "__main__":
