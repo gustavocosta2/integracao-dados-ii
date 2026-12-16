@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plataforma IoT Industrial · Integração de Dados II</title>
+  <style>
+    :root {
+      --bg: #070b16;
+      --bg-elevated: rgba(17, 25, 45, 0.58);
+      --glass: rgba(255, 255, 255, 0.055);
+      --glass-strong: rgba(255, 255, 255, 0.09);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient blurred gradient orbs */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(115px);
+      opacity: 0.42;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, #0ea5e9, transparent 70%);
+      top: -120px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 480px;
+      height: 480px;
+      background: radial-gradient(circle, #6366f1, transparent 70%);
+      bottom: -140px;
+      right: -80px;
+      animation-delay: -6s;
+    }
+
+    .orb-3 {
+      width: 340px;
+      height: 340px;
+      background: radial-gradient(circle, #10b981, transparent 70%);
+      top: 42%;
+      left: 48%;
+      opacity: 0.22;
+      animation-delay: -11s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.07); }
+    }
+
+    /* Grid overlay subtlety */
+    .grid-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse at center, black 35%, transparent 85%);
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      height: 58px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(7, 11, 22, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-pill:hover {
+      background: var(--glass-strong);
+      border-color: var(--border-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-pill.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0 8px;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      position: fixed;
+      top: 58px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.06);
+      z-index: 31;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 8.33%;
+      background: linear-gradient(90deg, var(--cyan), var(--indigo), var(--emerald));
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Deck viewport */
+    .deck {
+      position: relative;
+      z-index: 10;
+      height: 100vh;
+      padding: 84px 44px 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      max-height: calc(100vh - 164px);
+      flex-direction: column;
+      gap: 22px;
+      animation: fadeSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px) scale(0.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      backdrop-filter: blur(10px);
+    }
+
+    .badge.green {
+      color: var(--emerald);
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+
+    .badge.amber {
+      color: var(--amber);
+      background: rgba(251, 191, 36, 0.1);
+      border-color: rgba(251, 191, 36, 0.28);
+    }
+
+    .badge.indigo {
+      color: #a5b4fc;
+      background: rgba(129, 140, 248, 0.12);
+      border-color: rgba(129, 140, 248, 0.3);
+    }
+
+    h1, h2 {
+      font-size: clamp(1.55rem, 2.55vw, 2.28rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 78ch;
+    }
+
+    /* Glass cards */
+    .glass-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 24px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .big-stat {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stat-num {
+      font-size: clamp(2.4rem, 4vw, 3.4rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      background: linear-gradient(135deg, #ffffff 25%, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-num.emerald {
+      background: linear-gradient(135deg, #ffffff 25%, var(--emerald));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-num.indigo {
+      background: linear-gradient(135deg, #ffffff 25%, var(--indigo));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-num.amber {
+      background: linear-gradient(135deg, #ffffff 25%, var(--amber));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 6px;
+    }
+
+    .card-text {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #7dd3fc;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow: hidden;
+      padding: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 13px 18px;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 13px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      vertical-align: top;
+      line-height: 1.45;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Flow steps */
+    .flow-row {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .flow-node {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      color: var(--cyan);
+      font-size: 1.3rem;
+      font-weight: 700;
+      opacity: 0.8;
+    }
+
+    /* Bar chart */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bar-item {
+      display: grid;
+      grid-template-columns: 122px 1fr 68px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--indigo));
+    }
+
+    .bar-fill.green {
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+    }
+
+    .bar-fill.amber {
+      background: linear-gradient(90deg, var(--amber), var(--rose));
+    }
+
+    /* Terminal mockup */
+    .terminal {
+      background: rgba(6, 10, 20, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .dots span:nth-child(1) { background: #fb7185; }
+    .dots span:nth-child(2) { background: #fbbf24; }
+    .dots span:nth-child(3) { background: #34d399; }
+
+    .terminal-body {
+      padding: 16px 20px;
+      line-height: 1.65;
+      color: #cbd5e1;
+    }
+
+    .t-cmd { color: #38bdf8; font-weight: 700; }
+    .t-ok { color: #34d399; }
+    .t-warn { color: #fbbf24; }
+    .t-tag { color: #a5b4fc; }
+
+    /* Tag pills */
+    .tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+    }
+
+    .tag.ok { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); }
+    .tag.warn { color: #fde68a; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.12); }
+    .tag.crit { color: #fda4af; border-color: rgba(251, 113, 133, 0.4); background: rgba(251, 113, 133, 0.14); }
+
+    /* Speaker notes drawer */
+    .notes-drawer {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(130%);
+      width: min(980px, calc(100vw - 48px));
+      z-index: 40;
+      background: rgba(9, 14, 28, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 16px 22px;
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .notes-drawer.open {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .notes-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .notes-content {
+      font-size: 0.93rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    /* Overview modal */
+    .overview {
+      display: none;
+      position: fixed;
+      inset: 58px 0 0 0;
+      z-index: 45;
+      padding: 28px 40px;
+      background: rgba(6, 10, 20, 0.88);
+      backdrop-filter: blur(24px);
+      overflow-y: auto;
+    }
+
+    .overview.open {
+      display: block;
+    }
+
+    .overview-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
+    }
+
+    .thumb {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .thumb:hover, .thumb.current {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .thumb-num {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .thumb-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: #f8fafc;
+    }
+
+    /* Footer hint */
+    .footer-hint {
+      position: fixed;
+      bottom: 14px;
+      right: 28px;
+      z-index: 25;
+      font-size: 0.74rem;
+      color: var(--muted);
+      opacity: 0.72;
+    }
+
+    @media (max-width: 920px) {
+      .grid-2, .grid-3, .grid-4, .flow-row {
+        grid-template-columns: 1fr;
+        flex-direction: column;
+      }
+      .flow-arrow {
+        transform: rotate(90deg);
+        justify-content: center;
+      }
+      .deck {
+        padding: 76px 18px 66px;
+        overflow-y: auto;
+      }
+    }
+
+    @media print {
+      html, body {
+        overflow: visible;
+        height: auto;
+        background: #070b16 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .topbar, .progress-track, .footer-hint, .notes-drawer, .overview {
+        display: none !important;
+      }
+      .deck {
+        display: block;
+        height: auto;
+        padding: 0;
+      }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        min-height: 92vh;
+        padding: 36px;
+        max-height: none;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="grid-mask"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span><strong>Integração de Dados II</strong> · Plataforma IoT Industrial (PUC Minas)</span>
+    </div>
+    <div class="controls">
+      <button class="btn-pill" id="btnPrev" title="Slide anterior (Seta Esquerda)">← Anterior</button>
+      <span class="slide-counter" id="slideCounter">01 / 12</span>
+      <button class="btn-pill" id="btnNext" title="Próximo slide (Seta Direita ou Espaço)">Próximo →</button>
+      <button class="btn-pill" id="btnNotes" title="Mostrar/ocultar notas do orador (Tecla N)">Notas (N)</button>
+      <button class="btn-pill" id="btnOverview" title="Visão geral dos slides (Tecla G)">Índice (G)</button>
+      <button class="btn-pill" id="btnFull" title="Tela cheia (Tecla F)">Tela Cheia</button>
+    </div>
+  </header>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <main class="deck" id="deck">
+    <!-- SLIDE 1 -->
+    <section class="slide active" data-title="Uma fábrica com 4 máquinas já produz dados variados demais para um banco único dar conta">
+      <div class="slide-header">
+        <span class="badge">Slide 01 · Abertura e Cenário Real</span>
+        <h1>Uma fábrica com 4 máquinas já produz dados variados demais para um banco único dar conta</h1>
+        <p class="subtitle">Projeto Integrador de Integração de Dados II: monitorar temperatura, vibração e pressão em tempo real sem perder histórico auditável nem análise de impacto.</p>
+      </div>
+      <div class="grid-2">
+        <div class="glass-card">
+          <div class="card-title">Planta Industrial Simulada (<code>simulator.py</code>)</div>
+          <svg viewBox="0 0 540 230" width="100%" aria-label="Topologia da fábrica">
+            <defs>
+              <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#34d399" />
+              </linearGradient>
+              <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 8 5 L 0 9 z" fill="#34d399" />
+              </marker>
+            </defs>
+            <!-- L1 box -->
+            <rect x="12" y="14" width="246" height="202" rx="14" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.3)" />
+            <text x="26" y="38" fill="#38bdf8" font-size="12" font-weight="700">L1 · LINHA 1 USINAGEM</text>
+            <!-- M1 -->
+            <rect x="26" y="54" width="218" height="64" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)" />
+            <text x="38" y="76" fill="#f8fafc" font-size="13" font-weight="700">M1 · Torno CNC 01</text>
+            <text x="38" y="96" fill="#94a3b8" font-size="11">S1 Temp (C) · S2 Vibração (mm/s)</text>
+            <text x="38" y="110" fill="#7dd3fc" font-size="10">Peças: P1, P3</text>
+            <!-- M2 -->
+            <rect x="26" y="136" width="218" height="64" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)" />
+            <text x="38" y="158" fill="#f8fafc" font-size="13" font-weight="700">M2 · Prensa Hidráulica 02</text>
+            <text x="38" y="178" fill="#94a3b8" font-size="11">S3 Pressão (bar) · S4 Temp (C)</text>
+            <text x="38" y="192" fill="#7dd3fc" font-size="10">Peças: P2, P4</text>
+
+            <!-- L2 box -->
+            <rect x="282" y="14" width="246" height="202" rx="14" fill="rgba(52,211,153,0.06)" stroke="rgba(52,211,153,0.3)" />
+            <text x="296" y="38" fill="#34d399" font-size="12" font-weight="700">L2 · LINHA 2 MONTAGEM</text>
+            <!-- M3 -->
+            <rect x="296" y="54" width="218" height="64" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)" />
+            <text x="308" y="76" fill="#f8fafc" font-size="13" font-weight="700">M3 · Robô Solda 01</text>
+            <text x="308" y="96" fill="#94a3b8" font-size="11">S5 Temperatura (C)</text>
+            <text x="308" y="110" fill="#6ee7b7" font-size="10">Peça: P1</text>
+            <!-- M4 -->
+            <rect x="296" y="136" width="218" height="64" rx="10" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)" />
+            <text x="308" y="158" fill="#f8fafc" font-size="13" font-weight="700">M4 · Estação Teste Final</text>
+            <text x="308" y="178" fill="#94a3b8" font-size="11">S6 Vibração (mm/s)</text>
+            <text x="308" y="192" fill="#6ee7b7" font-size="10">Peça: P4</text>
+
+            <!-- Dependency arrows -->
+            <path d="M135 118 L135 133" stroke="url(#lineGrad)" stroke-width="2.2" marker-end="url(#arrow)" />
+            <path d="M244 168 L272 168 L272 86 L293 86" fill="none" stroke="url(#lineGrad)" stroke-width="2.2" marker-end="url(#arrow)" />
+            <path d="M405 118 L405 133" stroke="url(#lineGrad)" stroke-width="2.2" marker-end="url(#arrow)" />
+            <text x="270" y="218" text-anchor="middle" fill="#94a3b8" font-size="10.5">Dependência operacional em cadeia: M1 → M2 → M3 → M4</text>
+          </svg>
+        </div>
+        <div class="glass-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+          <div>
+            <div class="card-title">Quatro perguntas que surgem na operação</div>
+            <p class="card-text">1. Qual a leitura atual e os alertas dos últimos 30 minutos?</p>
+            <p class="card-text">2. Quais máquinas param em cascata se o Rolamento <code>P1</code> falhar?</p>
+            <p class="card-text">3. Como guardar séries diárias e dados brutos para auditoria?</p>
+            <p class="card-text">4. Como reagir na hora a anomalias e ainda calcular KPIs por hora?</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="tag">2 Linhas</span>
+            <span class="tag">4 Máquinas</span>
+            <span class="tag">4 Peças Críticas</span>
+            <span class="tag ok">6 Sensores Ativos</span>
+          </div>
+        </div>
+      </div>
+      <template class="speaker-notes">
+        Boa tarde, professor e pessoal. Para tirar o trabalho do abstrato, modelamos uma fábrica real simplificada: duas linhas, quatro máquinas ligadas em sequência e seis sensores medindo temperatura, vibração e pressão. Logo no começo ficou claro um problema prático: guardar histórico bruto, responder qual é a temperatura agora e descobrir quem para se uma peça quebrar exigem estruturas de dados bem diferentes.
+      </template>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide" data-title="Subimos 9 containers Docker integrados para unir tempo real, grafo, séries temporais e Lakehouse">
+      <div class="slide-header">
+        <span class="badge">Slide 02 · Visão Geral do Ambiente</span>
+        <h2>Subimos 9 containers Docker integrados para unir tempo real, grafo, séries temporais e Lakehouse</h2>
+      </div>
+      <div class="grid-3">
+        <div class="glass-card big-stat">
+          <div class="stat-num">9</div>
+          <div>
+            <div class="card-title">Containers na mesma rede</div>
+            <p class="card-text">MinIO, MongoDB, Redis, Neo4j, Cassandra, Spark Master, Spark Worker, Airflow e Kafka KRaft.</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num emerald">5</div>
+          <div>
+            <div class="card-title">ADRs documentados</div>
+            <p class="card-text">Decisões arquiteturais registradas antes de codificar cada entrega (<code>0001</code> a <code>0005</code>).</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num indigo">1</div>
+          <div>
+            <div class="card-title">Comando para subir tudo</div>
+            <p class="card-text"><code>make up</code> inicia os serviços e aguarda todos os healthchecks.</p>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-title" style="margin-bottom:12px;">Orçamento real de memória por container no <code>docker-compose.yml</code></div>
+        <div class="grid-2">
+          <div class="bar-list">
+            <div class="bar-item"><span>id2-airflow</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="mono">3072 MB</span></div>
+            <div class="bar-item"><span>id2-cassandra</span><div class="bar-track"><div class="bar-fill" style="width:50%"></div></div><span class="mono">1536 MB</span></div>
+            <div class="bar-item"><span>id2-neo4j</span><div class="bar-track"><div class="bar-fill" style="width:41.6%"></div></div><span class="mono">1280 MB</span></div>
+            <div class="bar-item"><span>id2-spark-worker</span><div class="bar-track"><div class="bar-fill" style="width:33.3%"></div></div><span class="mono">1024 MB</span></div>
+            <div class="bar-item"><span>id2-mongodb</span><div class="bar-track"><div class="bar-fill green" style="width:25%"></div></div><span class="mono">768 MB</span></div>
+          </div>
+          <div class="bar-list">
+            <div class="bar-item"><span>id2-kafka</span><div class="bar-track"><div class="bar-fill green" style="width:25%"></div></div><span class="mono">768 MB</span></div>
+            <div class="bar-item"><span>id2-minio</span><div class="bar-track"><div class="bar-fill green" style="width:16.6%"></div></div><span class="mono">512 MB</span></div>
+            <div class="bar-item"><span>id2-spark-master</span><div class="bar-track"><div class="bar-fill green" style="width:16.6%"></div></div><span class="mono">512 MB</span></div>
+            <div class="bar-item"><span>id2-redis</span><div class="bar-track"><div class="bar-fill green" style="width:8.3%"></div></div><span class="mono">256 MB</span></div>
+          </div>
+        </div>
+      </div>
+      <template class="speaker-notes">
+        Em vez de empilhar código solto, estruturamos toda a infraestrutura em Docker. São nove serviços conversando na mesma rede local, com limites explícitos de memória para rodar sem travar o notebook, e cada decisão importante foi registrada primeiro em cinco documentos de arquitetura, os ADRs.
+      </template>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide" data-title="Cada banco NoSQL guarda exatamente o recorte em que entrega leitura rápida sem gambiarra">
+      <div class="slide-header">
+        <span class="badge">Slide 03 · Entrega 1: Persistência Poliglota</span>
+        <h2>Cada banco NoSQL guarda exatamente o recorte em que entrega leitura rápida sem gambiarra</h2>
+      </div>
+      <div class="glass-card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tecnologia</th>
+              <th>Modelo</th>
+              <th>O que armazena</th>
+              <th>Modelagem orientada a consultas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>MongoDB</strong></td>
+              <td>Documento</td>
+              <td>Catálogo de linhas, máquinas, sensores e resumo recente</td>
+              <td>Índice composto <code>{line_id, status, updated_at}</code> validado com <code>IXSCAN</code> e Subset de até 10 alertas</td>
+            </tr>
+            <tr>
+              <td><strong>Redis</strong></td>
+              <td>Chave-Valor</td>
+              <td>Última leitura, contadores diários e alertas ativos</td>
+              <td>Chaves exatas com expiração automática: <code>TTL 3600s</code>, <code>86400s</code> e <code>1800s</code></td>
+            </tr>
+            <tr>
+              <td><strong>Cassandra</strong></td>
+              <td>Colunar</td>
+              <td>Série temporal de leituras por sensor e dia</td>
+              <td>Partition Key composta <code>(sensor_id, bucket_date)</code> + Clustering <code>event_ts DESC</code> + TTL 30 dias</td>
+            </tr>
+            <tr>
+              <td><strong>Neo4j</strong></td>
+              <td>Grafo</td>
+              <td>Topologia física, peças usadas e dependências</td>
+              <td>Travessias Cypher <code>[:DEPENDE_DE*1..3]</code> e ligação <code>(:Sensor)-[:GEROU]-&gt;(:Alerta)</code></td>
+            </tr>
+            <tr>
+              <td><strong>MinIO (S3)</strong></td>
+              <td>Objeto</td>
+              <td>Camada Bronze bruta com metadados <code>_ingestion</code></td>
+              <td>JSONL particionado por <code>year/month/day/hour</code> com chave determinística por <code>batch_id</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <template class="speaker-notes">
+        Na Entrega 1 aplicamos persistência poliglota orientada a consultas. No MongoDB usamos índice composto comprovado por IXSCAN e limitamos o array de alertas em dez itens para evitar crescimento infinito. No Redis colocamos expiração automática para estado efêmero. No Cassandra particionamos por sensor e dia para a partição crescer controlada. No Neo4j ficaram as ligações físicas entre máquinas e peças. E o MinIO preservou tudo bruto na Bronze.
+      </template>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide" data-title="Apache Iceberg resolve transações ACID e Time Travel em cima de arquivos Parquet baratos no MinIO">
+      <div class="slide-header">
+        <span class="badge indigo">Slide 04 · Entrega 2: Escolha do Table Format</span>
+        <h2>Apache Iceberg resolve transações ACID e Time Travel em cima de arquivos Parquet baratos no MinIO</h2>
+      </div>
+      <div class="grid-2">
+        <div class="glass-card" style="border-color: rgba(251, 113, 133, 0.28);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span class="card-title" style="margin:0;">Parquet solto em Data Lake</span>
+            <span class="tag crit">Limitações</span>
+          </div>
+          <p class="card-text" style="margin-bottom:10px;">• Leitores correm risco de enxergar escrita parcial durante falha no job.</p>
+          <p class="card-text" style="margin-bottom:10px;">• Reprocessamento exige apagar pastas manualmente para evitar duplicadas.</p>
+          <p class="card-text">• Sem registro nativo de snapshots para auditar versões anteriores.</p>
+        </div>
+        <div class="glass-card" style="border-color: rgba(52, 211, 153, 0.35);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span class="card-title" style="margin:0;">Apache Iceberg no MinIO (<code>ADR 0004</code>)</span>
+            <span class="tag ok">Adotado</span>
+          </div>
+          <p class="card-text" style="margin-bottom:10px;">• Catálogo <code>SparkCatalog</code> tipo <code>hadoop</code> gravando em <code>s3a://iot-datalake/warehouse</code>.</p>
+          <p class="card-text" style="margin-bottom:10px;">• Transações ACID e deduplicação idempotente com <code>MERGE INTO</code> por <code>reading_id</code>.</p>
+          <p class="card-text">• Particionamento oculto <code>days(event_ts)</code> e histórico de snapshots para Time Travel.</p>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-title">Camadas físicas de um commit no Iceberg</div>
+        <div class="flow-row" style="margin-top:10px;">
+          <div class="glass-card flow-node" style="padding:14px;">
+            <span class="tag">Catálogo Hadoop</span>
+            <p class="card-text">Aponta atomicamente para o snapshot atual</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="glass-card flow-node" style="padding:14px;">
+            <span class="tag indigo">Metadata e Manifests</span>
+            <p class="card-text">Rastreiam schema, partições <code>days(event_ts)</code> e estatísticas</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="glass-card flow-node" style="padding:14px;">
+            <span class="tag ok">Arquivos Parquet</span>
+            <p class="card-text">Dados colunares compactados e imutáveis no MinIO</p>
+          </div>
+        </div>
+      </div>
+      <template class="speaker-notes">
+        Na Entrega 2 precisamos transformar os JSONLs brutos do MinIO em tabelas analíticas confiáveis. Se gravássemos só Parquet comum, um erro no meio do job deixaria dados pela metade e duplicaríamos leituras ao reprocessar um lote. O Iceberg entra como uma camada de metadados em cima do Parquet: ele garante escrita atômica, faz upsert idempotente por reading_id e guarda cada versão gravada para auditoria.
+      </template>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide" data-title="O Spark limpa na Silver e entrega KPIs prontos na Gold para o painel consultar sem varrer dados brutos">
+      <div class="slide-header">
+        <span class="badge indigo">Slide 05 · Entrega 2: Pipeline Medallion</span>
+        <h2>O Spark limpa na Silver e entrega KPIs prontos na Gold para o painel consultar sem varrer dados brutos</h2>
+      </div>
+      <div class="flow-row">
+        <div class="glass-card flow-node">
+          <span class="tag warn">Bronze · MinIO S3</span>
+          <div class="card-title"><code>bronze/sensors/.../*.jsonl</code></div>
+          <p class="card-text">Preserva todos os eventos brutos como chegaram, com <code>batch_id</code> e <code>ingested_at</code>.</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="glass-card flow-node">
+          <span class="tag">Silver · Iceberg</span>
+          <div class="card-title"><code>iot.silver.sensor_readings</code></div>
+          <p class="card-text">PySpark 4.0.1 aplica tipagem estrita, remove valores nulos/NaN e faz <code>MERGE INTO</code> sem duplicadas.</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="glass-card flow-node">
+          <span class="tag ok">Gold · Iceberg</span>
+          <div class="card-title"><code>machine_hourly_metrics</code> e <code>line_daily_summary</code></div>
+          <p class="card-text">Média, mínimo, máximo, contagens e taxa percentual de anomalias prontas para consulta.</p>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-title" style="margin-bottom:10px;">Faixas reais configuradas nos 6 sensores (<code>classify_reading</code>)</div>
+        <div class="bar-list">
+          <div class="bar-item"><span>S1 Temp (M1)</span><div class="bar-track"><div class="bar-fill green" style="width:65%"></div></div><span class="mono">40 a 75 C</span></div>
+          <div class="bar-item"><span>S2 Vibr (M1)</span><div class="bar-track"><div class="bar-fill green" style="width:58%"></div></div><span class="mono">0.5 a 4.5 mm/s</span></div>
+          <div class="bar-item"><span>S3 Press (M2)</span><div class="bar-track"><div class="bar-fill" style="width:88%"></div></div><span class="mono">120 a 210 bar</span></div>
+          <div class="bar-item"><span>S4 Temp (M2)</span><div class="bar-track"><div class="bar-fill green" style="width:70%"></div></div><span class="mono">45 a 80 C</span></div>
+          <div class="bar-item"><span>S5 Temp (M3)</span><div class="bar-track"><div class="bar-fill green" style="width:62%"></div></div><span class="mono">35 a 70 C</span></div>
+          <div class="bar-item"><span>S6 Vibr (M4)</span><div class="bar-track"><div class="bar-fill amber" style="width:45%"></div></div><span class="mono">0.2 a 3.0 mm/s</span></div>
+        </div>
+      </div>
+      <template class="speaker-notes">
+        Aqui está o fluxo Medallion em PySpark 4.0.1. Na Bronze entra tudo sem descarte. O job bronze_to_silver tipa timestamps e números, filtra inválidos e aplica MERGE INTO na Silver. Depois, o silver_to_gold já deixa pré-calculadas duas tabelas finais: métricas por máquina e hora e resumo diário por linha. Assim o dashboard lê resultados agregados prontos, com resposta muito mais rápida.
+      </template>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide" data-title="Uma DAG horária no Airflow encadeia as cinco etapas e barra a entrega antes de publicar dado inconsistente">
+      <div class="slide-header">
+        <span class="badge indigo">Slide 06 · Entrega 2: Orquestração</span>
+        <h2>Uma DAG horária no Airflow encadeia as cinco etapas e barra a entrega antes de publicar dado inconsistente</h2>
+      </div>
+      <div class="glass-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div class="card-title" style="margin:0;">DAG <code>iot_medallion_pipeline</code> (<code>@hourly</code> · <code>retries=2</code> · <code>max_active_runs=1</code>)</div>
+          <span class="tag ok">Porta 18082</span>
+        </div>
+        <div class="flow-row">
+          <div class="glass-card flow-node" style="padding:14px; border-color: rgba(56,189,248,0.35);">
+            <span class="mono">1</span>
+            <div class="card-title" style="font-size:0.88rem;">ingest_bronze_and_nosql</div>
+            <p class="card-text" style="font-size:0.8rem;">PythonOperator grava Bronze e NoSQL</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="glass-card flow-node" style="padding:14px; border-color: rgba(129,140,248,0.35);">
+            <span class="mono">2</span>
+            <div class="card-title" style="font-size:0.88rem;">transform_bronze_to_silver</div>
+            <p class="card-text" style="font-size:0.8rem;">Job Spark Silver Iceberg</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="glass-card flow-node" style="padding:14px; border-color: rgba(129,140,248,0.35);">
+            <span class="mono">3</span>
+            <div class="card-title" style="font-size:0.88rem;">aggregate_silver_to_gold</div>
+            <p class="card-text" style="font-size:0.8rem;">KPIs Gold Iceberg</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="glass-card flow-node" style="padding:14px; border-color: rgba(52,211,153,0.35);">
+            <span class="mono">4</span>
+            <div class="card-title" style="font-size:0.88rem;">validate_gold_outputs</div>
+            <p class="card-text" style="font-size:0.8rem;">Checa contagens e taxas</p>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="glass-card flow-node" style="padding:14px; border-color: rgba(52,211,153,0.45);">
+            <span class="mono">5</span>
+            <div class="card-title" style="font-size:0.88rem;">run_data_quality_checks</div>
+            <p class="card-text" style="font-size:0.8rem;">8 regras nas 3 camadas</p>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-title">Ajuste real observado na integração com Docker</div>
+        <p class="card-text">Nos testes dentro do container <code>id2-airflow</code>, o webserver padrão com 4 workers competia por RAM com a JVM do Spark. Reduzimos <code>AIRFLOW__WEBSERVER__WORKERS=1</code> e <code>SPARK_DRIVER_MEMORY=512m</code>, estabilizando toda a execução da DAG em modo sequencial.</p>
+      </div>
+      <template class="speaker-notes">
+        Para tirar o pipeline de comandos manuais, colocamos tudo na DAG iot_medallion_pipeline dentro do Airflow. Se alguma etapa falha, ela tenta de novo automaticamente, e as duas últimas tarefas validam a saída antes de considerar a rodada bem-sucedida. Vale comentar um aprendizado prático: durante os testes o Spark caía dentro do container do Airflow por falta de memória RAM até ajustarmos os workers do webserver para 1 e limitarmos a memória do driver para 512 megas.
+      </template>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide" data-title="Kafka em modo KRaft entrega eventos em segundos por máquina sem precisar subir ZooKeeper separado">
+      <div class="slide-header">
+        <span class="badge green">Slide 07 · Entrega 3: Streaming Orientado a Eventos</span>
+        <h2>Kafka em modo KRaft entrega eventos em segundos por máquina sem precisar subir ZooKeeper separado</h2>
+      </div>
+      <div class="grid-3">
+        <div class="glass-card big-stat">
+          <div class="stat-num emerald">3</div>
+          <div>
+            <div class="card-title"><code>iot.sensors.raw</code> (3 partições)</div>
+            <p class="card-text">Particionamento pela chave <code>machine_id</code> preserva a ordem exata das leituras por máquina.</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num amber">3</div>
+          <div>
+            <div class="card-title"><code>iot.alerts.anomalies</code> (3 partições)</div>
+            <p class="card-text">Recebe eventos de alerta pontual e crítico persistente gerados pelo consumidor.</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num">1</div>
+          <div>
+            <div class="card-title"><code>iot.sensors.dlq</code> (1 partição)</div>
+            <p class="card-text">Isola mensagens inválidas sem travar a fila principal de sensores.</p>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-title">Configuração do broker <code>apache/kafka:3.9.0</code></div>
+        <p class="card-text">Modo <code>broker,controller</code> em KRaft com heap JVM controlada (<code>-Xmx384M -Xms256M</code>, limite de <code>768 MB</code> no container), listener interno <code>kafka:29092</code> para o Airflow e listener externo <code>localhost:9092</code> para os clientes Python.</p>
+      </div>
+      <template class="speaker-notes">
+        Esperar uma rodada horária do Airflow funciona bem para histórico e KPIs, mas uma prensa superaquecendo precisa de alerta imediato. Na Entrega 3 adicionamos o Apache Kafka em modo KRaft, eliminando o ZooKeeper antigo. A chave de partição é o machine_id, o que garante que leituras de uma mesma máquina cheguem em ordem cronológica para o consumidor.
+      </template>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide" data-title="Erros de contrato vão para a DLQ e duas anomalias seguidas disparam alerta crítico automático">
+      <div class="slide-header">
+        <span class="badge green">Slide 08 · Entrega 3: Resiliência e Detecção</span>
+        <h2>Erros de contrato vão para a DLQ e duas anomalias seguidas disparam alerta crítico automático</h2>
+      </div>
+      <div class="grid-2">
+        <div class="glass-card">
+          <span class="tag" style="margin-bottom:10px;">Produtor (<code>streaming/producer.py</code>)</span>
+          <div class="card-title">Contrato, Retry e Circuit Breaker</div>
+          <p class="card-text" style="margin-bottom:8px;">1. Valida cada evento com o schema Pydantic <code>SensorReading</code> (rejeita <code>NaN</code> e tipos inválidos).</p>
+          <p class="card-text" style="margin-bottom:8px;">2. Falhas de contrato vão na hora para <code>iot.sensors.dlq</code> com motivo e timestamp.</p>
+          <p class="card-text">3. Erros transitórios do broker usam retry com backoff exponencial e <code>SimpleCircuitBreaker</code>.</p>
+        </div>
+        <div class="glass-card">
+          <span class="tag warn" style="margin-bottom:10px;">Consumidor (<code>AnomalyTracker</code>)</span>
+          <div class="card-title">Escalonamento de Anomalias em Tempo Real</div>
+          <p class="card-text" style="margin-bottom:8px;">• Leitura <code>ok</code> zera o contador consecutivo do par <code>(machine_id, sensor_id)</code>.</p>
+          <p class="card-text" style="margin-bottom:8px;">• Primeira ocorrência fora da faixa gera alerta <code>point_anomaly</code>.</p>
+          <p class="card-text">• Ao atingir <strong>2 anomalias consecutivas</strong>, escala para <code>persistent_anomaly</code> (severidade <code>critical</code>) e persiste em Redis, MongoDB, Cassandra, Neo4j e Bronze.</p>
+        </div>
+      </div>
+      <template class="speaker-notes">
+        Em produção, sensor falha e rede oscila. Então o produtor valida cada payload com Pydantic antes de enviar: quando entra um campo corrompido, ele isola o evento na Dead Letter Queue e segue processando o lote sem travar. Já o consumidor mantém um contador por sensor e só escala o alerta para crítico persistente quando acontecem duas leituras anômalas em sequência, evitando alarme falso de um pico isolado.
+      </template>
+    </section>
+
+    <!-- SLIDE 9 -->
+    <section class="slide" data-title="Oito regras automáticas de Data Quality e 36 testes garantem que regressões quebrem no build antes da demo">
+      <div class="slide-header">
+        <span class="badge green">Slide 09 · Qualidade de Dados e Testes</span>
+        <h2>Oito regras automáticas de Data Quality e 36 testes garantem que regressões quebrem no build antes da demo</h2>
+      </div>
+      <div class="grid-3">
+        <div class="glass-card big-stat">
+          <div class="stat-num emerald">8</div>
+          <div>
+            <div class="card-title">Regras em <code>quality/checks.py</code></div>
+            <p class="card-text">2 na Bronze (objetos + contrato JSONL), 4 na Silver (não nulos, unicidade, domínio, finitos) e 2 na Gold.</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num">36</div>
+          <div>
+            <div class="card-title">Testes passando (<code>make test-int</code>)</div>
+            <p class="card-text">Unitários, regressão de bugs, UI do Streamlit (<code>AppTest</code>) e integração real nos 9 containers.</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num indigo">27</div>
+          <div>
+            <div class="card-title">Testes no GitHub Actions CI</div>
+            <p class="card-text"><code>ruff check</code> + 27 testes offline rodam automaticamente em todo PR no <code>ci.yml</code>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-title">Invariante matemática verificada na camada Gold</div>
+        <p class="card-text">Todos os registros das tabelas Gold precisam fechar exatamente a conta <code>ok_count + warning_count + critical_count == total_readings</code>, com <code>min_value &lt;= avg_value &lt;= max_value</code> e taxa entre <code>0%</code> e <code>100%</code>. Se alguém alterar ou duplicar dados na Silver, a regressão falha o pipeline antes da entrega.</p>
+      </div>
+      <template class="speaker-notes">
+        Em dados, código rodar sem exceção pode ainda gerar número errado silenciosamente. Por isso criamos oito verificações automáticas que conferem desde as chaves dos JSONLs na Bronze até a matemática fechada da camada Gold. Além disso, temos 36 testes cobrindo regressões de bugs passados e uma esteira no GitHub Actions validando cada Pull Request antes do merge.
+      </template>
+    </section>
+
+    <!-- SLIDE 10 -->
+    <section class="slide" data-title="Um único comando executa streaming, isolamento em DLQ, Spark Iceberg e validação de ponta a ponta">
+      <div class="slide-header">
+        <span class="badge amber">Slide 10 · Demonstração ao Vivo (Terminal)</span>
+        <h2>Um único comando executa streaming, isolamento em DLQ, Spark Iceberg e validação de ponta a ponta</h2>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <span>integracao-dados-2 · make demo</span>
+        </div>
+        <div class="terminal-body">
+          <div><span class="t-cmd">$ make demo</span>  # executa python -m iot_platform.demo_live</div>
+          <div><span class="t-tag">[1/6]</span> Tópicos Kafka prontos: iot.sensors.raw (3p), iot.alerts.anomalies (3p), iot.sensors.dlq (1p)</div>
+          <div><span class="t-tag">[2/6]</span> Produtor streaming: <span class="t-ok">24 eventos publicados</span> · <span class="t-warn">1 payload corrompido isolado na DLQ (stream_dlq: 1)</span></div>
+          <div><span class="t-tag">[3/6]</span> Consumidor + alertas persistentes gravados em MinIO Bronze, MongoDB, Redis, Cassandra e Neo4j</div>
+          <div><span class="t-tag">[4/6]</span> Spark Bronze → Silver (Apache Iceberg <code>MERGE INTO</code>) concluído</div>
+          <div><span class="t-tag">[5/6]</span> Spark Silver → Gold (<code>machine_hourly_metrics</code> e <code>line_daily_summary</code>) concluído</div>
+          <div><span class="t-tag">[6/6]</span> Data Quality: <span class="t-ok">passed=True · total=8 · failed=0</span></div>
+        </div>
+      </div>
+      <template class="speaker-notes">
+        Agora vou rodar o sistema ao vivo com make demo. Observem nos logs as seis etapas acontecendo na hora: primeiro o produtor manda leituras válidas e uma leitura propositalmente quebrada, que cai na DLQ. Logo depois o consumidor escala alertas persistentes, grava nos bancos NoSQL e no MinIO, o Spark atualiza as tabelas Iceberg Silver e Gold e os oito checks de qualidade fecham aprovados.
+      </template>
+    </section>
+
+    <!-- SLIDE 11 -->
+    <section class="slide" data-title="Em uma única tela, o gestor vê KPIs históricos, alertas em tempo real, impacto em grafo e Time Travel">
+      <div class="slide-header">
+        <span class="badge amber">Slide 11 · Demonstração ao Vivo (Dashboard Streamlit)</span>
+        <h2>Em uma única tela, o gestor vê KPIs históricos, alertas em tempo real, impacto em grafo e Time Travel</h2>
+      </div>
+      <div class="grid-2">
+        <div class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="card-title" style="margin:0;">1. KPIs Gold + Alertas ao Vivo</div>
+            <span class="tag ok"><code>localhost:8501</code></span>
+          </div>
+          <p class="card-text" style="margin-bottom:10px;">• Filtros instantâneos em cache por Linha, Máquina e Sensor sobre as tabelas Iceberg da Gold.</p>
+          <p class="card-text">• Painel paralelo exibindo estado rápido com TTL no <strong>Redis</strong> e eventos recentes de <code>iot.alerts.anomalies</code> no <strong>Kafka</strong>.</p>
+        </div>
+        <div class="glass-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="card-title" style="margin:0;">2. Simulador de Impacto (Neo4j)</div>
+            <span class="tag warn">Caso real: Peça P1</span>
+          </div>
+          <p class="card-text" style="margin-bottom:10px;">Ao simular falha do <strong>Rolamento Principal (<code>P1</code>)</strong>, o grafo identifica:</p>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="tag crit">M1 (Origem)</span>
+            <span>→</span>
+            <span class="tag warn">M2</span>
+            <span>→</span>
+            <span class="tag warn">M3 (Origem)</span>
+            <span>→</span>
+            <span class="tag warn">M4</span>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-title">3. Auditoria de Versões ACID (Time Travel no Apache Iceberg)</div>
+        <p class="card-text">Diretamente abaixo do simulador, a tabela consulta <code>iot.silver.sensor_readings.snapshots</code> no MinIO mostrando cada commit (<code>committed_at</code>, <code>snapshot_id</code>, <code>operation</code> e registros adicionados) para rastreabilidade completa.</p>
+      </div>
+      <template class="speaker-notes">
+        Fechando a demo no navegador em localhost:8501: ao clicar em atualizar dados, os KPIs já refletem a execução que acabou de terminar. Na parte inferior, mostramos dois diferenciais bem visuais: simulando a falha da peça P1 no Neo4j vemos exatamente quais máquinas param em cascata, e ao lado enxergamos todas as versões gravadas no Iceberg prontas para auditoria ou rollback.
+      </template>
+    </section>
+
+    <!-- SLIDE 12 -->
+    <section class="slide" data-title="Disciplina de engenharia, ADRs e testes tornaram uma arquitetura complexa previsível de manter e evoluir">
+      <div class="slide-header">
+        <span class="badge">Slide 12 · Síntese e Lições Aprendidas</span>
+        <h2>Disciplina de engenharia, ADRs e testes tornaram uma arquitetura complexa previsível de manter e evoluir</h2>
+      </div>
+      <div class="grid-3">
+        <div class="glass-card big-stat">
+          <div class="stat-num">20+</div>
+          <div>
+            <div class="card-title">Pull Requests incrementais</div>
+            <p class="card-text">Micro-entregas com branch a partir de <code>develop</code>, revisão e consolidação em <code>master</code> via <code>AGENTS.md</code>.</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num emerald">3</div>
+          <div>
+            <div class="card-title">Comandos na apresentação</div>
+            <p class="card-text"><code>make up</code>, <code>make demo</code> e <code>make dashboard</code> mantêm a operação simples e reprodutível.</p>
+          </div>
+        </div>
+        <div class="glass-card big-stat">
+          <div class="stat-num indigo">0</div>
+          <div>
+            <div class="card-title">Dados perdidos em falhas</div>
+            <p class="card-text">Separação entre Speed Layer (Kafka + Redis) e Batch Layer (Spark + Iceberg) protege histórico e alertas.</p>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card" style="text-align:center;">
+        <div class="card-title">Obrigado pela atenção · Aberto para perguntas da turma e do professor</div>
+        <p class="card-text">Repositório: <code>github.com/gustavocosta2/integracao-dados-ii</code> · Roteiro ao vivo: <code>docs/roteiro-demonstracao.md</code></p>
+      </div>
+      <template class="speaker-notes">
+        Para fechar, o maior ganho desse semestre neste projeto veio da organização em entregas pequenas, dos PRs revisados com testes e das decisões documentadas nos ADRs. Cada peça ficou no lugar onde trabalha melhor, e se hoje precisarmos evoluir ou trocar uma ferramenta, as camadas já estão desacopladas para isso. Obrigado, estamos abertos para perguntas.
+      </template>
+    </section>
+  </main>
+
+  <div class="notes-drawer" id="notesDrawer">
+    <div class="notes-label">
+      <span>Notas do Orador</span>
+      <span id="notesHint">Tecla N para ocultar</span>
+    </div>
+    <div class="notes-content" id="notesContent"></div>
+  </div>
+
+  <div class="overview" id="overview">
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <div class="footer-hint">Setas / Espaço: navegar · N: notas · G: índice · F: tela cheia · Cmd+P: exportar PDF</div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const counter = document.getElementById("slideCounter");
+      const progressFill = document.getElementById("progressFill");
+      const notesDrawer = document.getElementById("notesDrawer");
+      const notesContent = document.getElementById("notesContent");
+      const btnNotes = document.getElementById("btnNotes");
+      const btnOverview = document.getElementById("btnOverview");
+      const overview = document.getElementById("overview");
+      const overviewGrid = document.getElementById("overviewGrid");
+
+      let current = 0;
+
+      function parseHash() {
+        const num = parseInt(window.location.hash.replace("#", ""), 10);
+        if (!Number.isNaN(num) && num >= 1 && num <= slides.length) {
+          return num - 1;
+        }
+        return 0;
+      }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = "";
+        slides.forEach((slide, idx) => {
+          const item = document.createElement("div");
+          item.className = "thumb" + (idx === current ? " current" : "");
+          item.innerHTML =
+            `<div class="thumb-num">SLIDE ${String(idx + 1).padStart(2, "0")}</div>` +
+            `<div class="thumb-title">${slide.dataset.title || ""}</div>`;
+          item.addEventListener("click", () => {
+            showSlide(idx);
+            toggleOverview(false);
+          });
+          overviewGrid.appendChild(item);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((slide, idx) => {
+          slide.classList.toggle("active", idx === current);
+        });
+        counter.textContent = `${String(current + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+        progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+
+        const noteEl = slides[current].querySelector(".speaker-notes");
+        notesContent.textContent = noteEl ? noteEl.textContent.trim() : "";
+        window.location.hash = String(current + 1);
+        buildOverview();
+      }
+
+      function toggleNotes(force) {
+        const next = typeof force === "boolean" ? force : !notesDrawer.classList.contains("open");
+        notesDrawer.classList.toggle("open", next);
+        btnNotes.classList.toggle("active", next);
+      }
+
+      function toggleOverview(force) {
+        const next = typeof force === "boolean" ? force : !overview.classList.contains("open");
+        overview.classList.toggle("open", next);
+        btnOverview.classList.toggle("active", next);
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      document.getElementById("btnPrev").addEventListener("click", () => showSlide(current - 1));
+      document.getElementById("btnNext").addEventListener("click", () => showSlide(current + 1));
+      btnNotes.addEventListener("click", () => toggleNotes());
+      btnOverview.addEventListener("click", () => toggleOverview());
+      document.getElementById("btnFull").addEventListener("click", toggleFullscreen);
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") {
+          toggleNotes();
+        } else if (event.key.toLowerCase() === "g") {
+          toggleOverview();
+        } else if (event.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (event.key === "Escape") {
+          toggleOverview(false);
+          toggleNotes(false);
+        }
+      });
+
+      showSlide(parseHash());
+    })();
+  </script>
+</body>
+</html>
