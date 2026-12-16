@@ -21,7 +21,7 @@ def test_airflow_dag_syntax_and_dependencies() -> None:
     tree = ast.parse(source)
     assert tree is not None
     assert "iot_medallion_pipeline" in source
-    assert "ingest_task >> silver_task >> gold_task >> validate_task" in source
+    assert "ingest_task >> silver_task >> gold_task >> validate_task >> quality_task" in source
 
 
 def test_validate_gold_tables_passes_and_rejects_empty(tmp_path: Path) -> None:
