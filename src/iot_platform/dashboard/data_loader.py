@@ -9,11 +9,13 @@ from typing import Any
 import pandas as pd
 from kafka import KafkaConsumer
 from kafka.errors import KafkaError
+from neo4j.exceptions import Neo4jError
 from py4j.protocol import Py4JError
 from redis.exceptions import RedisError
 
 from iot_platform.config import Settings
 from iot_platform.spark_session import build_spark_session
+from iot_platform.storage.neo4j_repo import Neo4jTopologyRepository
 from iot_platform.storage.redis_repo import RedisStateRepository
 
 logger = logging.getLogger(__name__)
@@ -28,6 +30,19 @@ KAFKA_ALERT_COLUMNS = [
     "alert_type",
     "consecutive_anomalies",
     "event_ts",
+]
+SNAPSHOT_COLUMNS = [
+    "committed_at",
+    "snapshot_id",
+    "operation",
+    "added_records",
+    "total_records",
+]
+IMPACT_COLUMNS = [
+    "part_id",
+    "maquina_origem",
+    "maquinas_dependentes",
+    "total_maquinas_afetadas",
 ]
 
 
@@ -179,6 +194,82 @@ def fetch_recent_kafka_alerts(
         return pd.DataFrame(columns=KAFKA_ALERT_COLUMNS)
     recent_df = pd.DataFrame(rows[-limit:], columns=KAFKA_ALERT_COLUMNS)
     return recent_df.sort_values("event_ts", ascending=False).reset_index(drop=True)
+
+
+def fetch_silver_snapshots(
+    settings: Settings | None = None,
+    limit: int = 15,
+) -> pd.DataFrame:
+    """Consulta histórico de snapshots Apache Iceberg (Time Travel) da camada Silver."""
+    resolved = settings or Settings()
+    spark = build_spark_session("iot-dashboard-snapshots", resolved)
+    spark.sparkContext.setLogLevel("WARN")
+    catalog = resolved.iceberg_catalog
+    silver_table = f"{catalog}.silver.sensor_readings"
+
+    try:
+        if not spark.catalog.tableExists(silver_table):
+            return pd.DataFrame(columns=SNAPSHOT_COLUMNS)
+
+        rows = spark.sql(
+            f"""
+            SELECT committed_at,
+                   CAST(snapshot_id AS STRING) AS snapshot_id,
+                   operation,
+                   summary['added-records'] AS added_records,
+                   summary['total-records'] AS total_records
+            FROM {silver_table}.snapshots
+            ORDER BY committed_at DESC
+            LIMIT {int(limit)}
+            """
+        ).collect()
+        if not rows:
+            return pd.DataFrame(columns=SNAPSHOT_COLUMNS)
+        return pd.DataFrame([row.asDict() for row in rows], columns=SNAPSHOT_COLUMNS)
+    except (Py4JError, OSError) as exc:
+        logger.warning("Nao foi possivel consultar snapshots Iceberg: %s", exc)
+        return pd.DataFrame(columns=SNAPSHOT_COLUMNS)
+    finally:
+        spark.stop()
+
+
+def format_impact_rows(part_id: str, raw_impact: list[dict[str, Any]]) -> pd.DataFrame:
+    """Formata resultados do grafo Neo4j para exibição tabular de impacto em cascata."""
+    if not raw_impact:
+        return pd.DataFrame(columns=IMPACT_COLUMNS)
+
+    formatted: list[dict[str, Any]] = []
+    for item in raw_impact:
+        dependents = sorted(item.get("maquinas_dependentes") or [])
+        formatted.append(
+            {
+                "part_id": part_id,
+                "maquina_origem": item.get("maquina_origem", ""),
+                "maquinas_dependentes": ", ".join(dependents) if dependents else "Nenhuma",
+                "total_maquinas_afetadas": 1 + len(dependents),
+            }
+        )
+    return pd.DataFrame(formatted, columns=IMPACT_COLUMNS).sort_values(
+        "maquina_origem"
+    ).reset_index(drop=True)
+
+
+def fetch_part_impact(part_id: str, settings: Settings | None = None) -> pd.DataFrame:
+    """Consulta no Neo4j máquinas afetadas direta e indiretamente pela falha de uma peça."""
+    resolved = settings or Settings()
+    repo = Neo4jTopologyRepository(
+        uri=resolved.neo4j_uri,
+        user=resolved.neo4j_user,
+        password=resolved.neo4j_password,
+    )
+    try:
+        raw_impact = repo.find_impacted_machines_by_part(part_id)
+        return format_impact_rows(part_id, raw_impact)
+    except (Neo4jError, OSError) as exc:
+        logger.warning("Nao foi possivel consultar impacto no Neo4j: %s", exc)
+        return pd.DataFrame(columns=IMPACT_COLUMNS)
+    finally:
+        repo.close()
 
 
 def filter_machine_metrics(

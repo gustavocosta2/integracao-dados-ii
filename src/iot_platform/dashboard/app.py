@@ -35,6 +35,16 @@ def load_cached_kafka_alerts() -> pd.DataFrame:
     return data_loader.fetch_recent_kafka_alerts()
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def load_cached_silver_snapshots() -> pd.DataFrame:
+    return data_loader.fetch_silver_snapshots()
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def load_cached_part_impact(part_id: str) -> pd.DataFrame:
+    return data_loader.fetch_part_impact(part_id)
+
+
 def render_dashboard() -> None:
     """Renderiza os indicadores, gráficos e tabelas do dashboard operacional."""
     topology = default_factory_topology()
@@ -207,6 +217,32 @@ def render_dashboard() -> None:
             st.info("Nenhum alerta publicado no tópico Kafka até o momento.")
         else:
             st.dataframe(kafka_alerts_df, use_container_width=True, hide_index=True)
+
+    st.divider()
+    st.subheader("Análise de Impacto (Neo4j) e Time Travel (Apache Iceberg)")
+    graph_col, iceberg_col = st.columns(2)
+
+    with graph_col:
+        st.caption("Simulador de falha de peça — travessia multi-hop em grafo (`Neo4j`)")
+        part_names = {part.part_id: f"{part.part_id} — {part.name} ({part.criticality})" for part in topology.parts}
+        selected_part = st.selectbox(
+            "Selecione uma peça crítica para simular falha:",
+            list(part_names.keys()),
+            format_func=lambda pid: part_names.get(pid, pid),
+        )
+        impact_df = load_cached_part_impact(selected_part)
+        if impact_df.empty:
+            st.info("Nenhum resultado de impacto retornado pelo Neo4j.")
+        else:
+            st.dataframe(impact_df, use_container_width=True, hide_index=True)
+
+    with iceberg_col:
+        st.caption("Histórico de versões ACID / Time Travel (`iot.silver.sensor_readings.snapshots`)")
+        snapshots_df = load_cached_silver_snapshots()
+        if snapshots_df.empty:
+            st.info("Nenhum snapshot Iceberg encontrado na camada Silver.")
+        else:
+            st.dataframe(snapshots_df, use_container_width=True, hide_index=True)
 
 
 if __name__ == "__main__":

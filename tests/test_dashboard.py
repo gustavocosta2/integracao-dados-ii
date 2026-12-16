@@ -15,8 +15,11 @@ from iot_platform.dashboard.data_loader import (
     compute_kpis,
     fetch_active_redis_alerts,
     fetch_gold_frames,
+    fetch_part_impact,
     fetch_recent_kafka_alerts,
+    fetch_silver_snapshots,
     filter_machine_metrics,
+    format_impact_rows,
     summarize_by_machine,
 )
 
@@ -111,6 +114,17 @@ def test_filter_kpis_and_summary_for_dashboard() -> None:
     assert empty_kpis["total_readings"] == 0
     assert empty_kpis["anomaly_rate_pct"] == 0.0
 
+    impact_df = format_impact_rows(
+        "P1",
+        [
+            {"maquina_origem": "M1", "maquinas_dependentes": ["M4", "M2", "M3"]},
+            {"maquina_origem": "M3", "maquinas_dependentes": ["M4"]},
+        ],
+    )
+    assert impact_df.loc[0, "maquinas_dependentes"] == "M2, M3, M4"
+    assert impact_df.loc[0, "total_maquinas_afetadas"] == 4
+    assert impact_df.loc[1, "total_maquinas_afetadas"] == 2
+
 
 def test_streamlit_app_renders_without_errors(monkeypatch: pytest.MonkeyPatch) -> None:
     sample_machine, sample_line = _sample_gold_frames()
@@ -142,6 +156,28 @@ def test_streamlit_app_renders_without_errors(monkeypatch: pytest.MonkeyPatch) -
         ]
     )
 
+    sample_snapshots = pd.DataFrame(
+        [
+            {
+                "committed_at": "2026-12-16 14:00:00",
+                "snapshot_id": "1234567890",
+                "operation": "append",
+                "added_records": "30",
+                "total_records": "30",
+            }
+        ]
+    )
+    sample_impact = pd.DataFrame(
+        [
+            {
+                "part_id": "P1",
+                "maquina_origem": "M1",
+                "maquinas_dependentes": "M2, M3, M4",
+                "total_maquinas_afetadas": 4,
+            }
+        ]
+    )
+
     st.cache_data.clear()
     monkeypatch.setattr(
         "iot_platform.dashboard.data_loader.fetch_gold_frames",
@@ -154,6 +190,14 @@ def test_streamlit_app_renders_without_errors(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(
         "iot_platform.dashboard.data_loader.fetch_recent_kafka_alerts",
         lambda: sample_kafka_alerts,
+    )
+    monkeypatch.setattr(
+        "iot_platform.dashboard.data_loader.fetch_silver_snapshots",
+        lambda: sample_snapshots,
+    )
+    monkeypatch.setattr(
+        "iot_platform.dashboard.data_loader.fetch_part_impact",
+        lambda part_id: sample_impact,
     )
 
     app_path = Path(__file__).resolve().parents[1] / "src" / "iot_platform" / "dashboard" / "app.py"
@@ -174,10 +218,16 @@ def test_fetch_gold_frames_and_redis_alerts_integration() -> None:
     machine_df, line_df = fetch_gold_frames()
     alerts_df = fetch_active_redis_alerts()
     kafka_alerts_df = fetch_recent_kafka_alerts()
+    snapshots_df = fetch_silver_snapshots()
+    impact_df = fetch_part_impact("P1")
 
     assert not machine_df.empty
     assert not line_df.empty
+    assert not snapshots_df.empty
+    assert not impact_df.empty
     assert {"machine_id", "anomaly_rate_pct", "avg_value"}.issubset(machine_df.columns)
     assert {"line_id", "anomaly_rate_pct"}.issubset(line_df.columns)
     assert {"machine_id", "sensor_id", "status"}.issubset(alerts_df.columns)
     assert {"machine_id", "severity", "alert_type"}.issubset(kafka_alerts_df.columns)
+    assert {"snapshot_id", "operation"}.issubset(snapshots_df.columns)
+    assert "M1" in impact_df["maquina_origem"].tolist()
