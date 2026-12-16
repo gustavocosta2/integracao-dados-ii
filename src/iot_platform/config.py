@@ -38,3 +38,13 @@ class Settings:
 
     spark_master: str = os.getenv("SPARK_MASTER", "local[*]")
     iceberg_catalog: str = os.getenv("ICEBERG_CATALOG", "iot")
+
+    kafka_bootstrap_servers: tuple[str, ...] = tuple(
+        s.strip()
+        for s in os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092").split(",")
+        if s.strip()
+    )
+    kafka_topic_raw: str = os.getenv("KAFKA_TOPIC_RAW", "iot.sensors.raw")
+    kafka_topic_alerts: str = os.getenv("KAFKA_TOPIC_ALERTS", "iot.alerts.anomalies")
+    kafka_topic_dlq: str = os.getenv("KAFKA_TOPIC_DLQ", "iot.sensors.dlq")
+    kafka_consumer_group: str = os.getenv("KAFKA_CONSUMER_GROUP", "iot-streaming-group")
