@@ -57,7 +57,10 @@ E deixe estas abas abertas no navegador:
   3. **Consumidor Streaming** detectando anomalias pontuais e escalonando anomalias consecutivas (`persistent_anomaly`) para `iot.alerts.anomalies`, persistindo nos bancos NoSQL e MinIO Bronze.
   4. **Spark Bronze → Silver** e **Silver → Gold** atualizando as tabelas Iceberg.
   5. **Data Quality** validando 8 regras automáticas nas 3 camadas (`Bronze`, `Silver` e `Gold`).
-- Clicar em **"🔄 Atualizar dados"** no **Streamlit** (`http://localhost:8501`) para mostrar ao vivo os novos KPIs da camada Gold, os alertas recentes vindos do Kafka e os alertas ativos no Redis.
+- Clicar em **"🔄 Atualizar dados"** no **Streamlit** (`http://localhost:8501`) para mostrar ao vivo:
+  - os novos KPIs da camada Gold (`Apache Iceberg`);
+  - os alertas recentes vindos do Kafka e ativos no Redis;
+  - o **simulador de impacto em grafo (Neo4j)** selecionando uma peça (ex.: `P1`) e o histórico de **Snapshots / Time Travel (Iceberg)**.
 
 ### Bloco D — Testes Automatizados (Evidência de Qualidade)
 - Mostrar rapidamente a execução da suíte completa de testes unitários, regressão, UI e integração:
