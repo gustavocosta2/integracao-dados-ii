@@ -66,4 +66,9 @@ with DAG(
         bash_command="python -m iot_platform.jobs.validate_gold",
     )
 
-    ingest_task >> silver_task >> gold_task >> validate_task
+    quality_task = BashOperator(
+        task_id="run_data_quality_checks",
+        bash_command="python -m iot_platform.quality.checks",
+    )
+
+    ingest_task >> silver_task >> gold_task >> validate_task >> quality_task

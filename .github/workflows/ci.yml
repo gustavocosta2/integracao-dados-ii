@@ -1,0 +1,39 @@
+name: CI — Qualidade e Testes
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [develop, master]
+
+jobs:
+  lint-and-unit-tests:
+    name: Lint (Ruff) e Testes Unitários/Regressão
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Configurar Java 17 (PySpark / Apache Iceberg local)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Instalar dependências do projeto
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Validar estilo e lint com Ruff
+        run: ruff check src tests dags
+
+      - name: Executar testes unitários, regressão e UI (sem Docker)
+        run: pytest -v

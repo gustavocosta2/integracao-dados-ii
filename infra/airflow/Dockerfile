@@ -12,6 +12,7 @@ USER airflow
 RUN pip install --no-cache-dir \
     "boto3>=1.34.0" \
     "cassandra-driver>=3.29.1" \
+    "kafka-python-ng>=2.2.2" \
     "neo4j>=5.20.0" \
     "pydantic>=2.7.0" \
     "pymongo>=4.7.0" \
