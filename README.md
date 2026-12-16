@@ -99,6 +99,11 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
     python -m iot_platform.streaming.consumer --max-messages 100 --consecutive-threshold 2
     ```
 
+14. **Executar checks de qualidade de dados nas 3 camadas Medalhão (Bronze, Silver e Gold):**
+    ```bash
+    python -m iot_platform.quality.checks
+    ```
+
 ## Testes e Qualidade
 
 - **Testes unitários e de regressão (sem precisar do Docker):**
