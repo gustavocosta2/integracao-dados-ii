@@ -214,6 +214,7 @@ def run_streaming_producer(
     rounds: int = 1,
     interval_seconds: float = 0.0,
     batch_prefix: str = "stream",
+    inject_invalid: bool = False,
     settings: Settings | None = None,
 ) -> dict[str, Any]:
     """Gera rodadas de leituras simuladas e envia para o tópico Kafka em tempo real."""
@@ -228,15 +229,32 @@ def run_streaming_producer(
 
     for round_idx in range(rounds):
         batch_id = f"{batch_prefix}_{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}_{round_idx}"
-        readings = generate_readings_batch(
-            sensors=topology.sensors,
-            count_per_sensor=count_per_sensor,
-            seed=seed + round_idx,
-            anomaly_rate=anomaly_rate,
-            batch_id=batch_id,
+        events: list[SensorReading | dict[str, Any]] = list(
+            generate_readings_batch(
+                sensors=topology.sensors,
+                count_per_sensor=count_per_sensor,
+                seed=seed + round_idx,
+                anomaly_rate=anomaly_rate,
+                batch_id=batch_id,
+            )
         )
+        if inject_invalid and round_idx == 0:
+            events.append(
+                {
+                    "reading_id": f"{batch_id}_invalid_payload",
+                    "sensor_id": "S1",
+                    "machine_id": "M1",
+                    "line_id": "L1",
+                    "sensor_type": "temperatura",
+                    "value": "dado_corrompido_fora_contrato",
+                    "unit": "C",
+                    "status": "ok",
+                    "event_ts": datetime.now(UTC).isoformat(),
+                    "batch_id": batch_id,
+                }
+            )
         res = publish_sensor_events(
-            readings,
+            events,
             settings=resolved,
             ensure_topics=False,
             interval_seconds=interval_seconds,
@@ -269,6 +287,11 @@ def _parse_args() -> argparse.Namespace:
         default=0.0,
         help="Intervalo em segundos entre eventos (use 0.2 para simular tempo real).",
     )
+    parser.add_argument(
+        "--inject-fault",
+        action="store_true",
+        help="Injeta 1 payload inválido proposital para demonstrar roteamento na DLQ.",
+    )
     return parser.parse_args()
 
 
@@ -280,6 +303,7 @@ def main() -> int:
         anomaly_rate=args.anomaly_rate,
         rounds=args.rounds,
         interval_seconds=args.interval,
+        inject_invalid=args.inject_fault,
     )
     return 0
 

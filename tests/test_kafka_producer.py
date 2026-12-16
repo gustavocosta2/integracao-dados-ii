@@ -171,10 +171,11 @@ def test_streaming_producer_publishes_real_events_and_dlq_to_kafka() -> None:
         anomaly_rate=0.5,
         rounds=1,
         batch_prefix=unique_prefix,
+        inject_invalid=True,
         settings=settings,
     )
     assert summary["published_count"] == 6
-    assert summary["dlq_count"] == 0
+    assert summary["dlq_count"] == 1
     assert len(summary["partitions_used"]) >= 2
 
     consumer = KafkaConsumer(

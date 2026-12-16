@@ -107,9 +107,10 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
 
 15. **Executar a demonstração ao vivo completa com um único comando (Kafka → NoSQL/Bronze → Silver → Gold → Quality):**
     ```bash
-    python -m iot_platform.demo_live
+    make demo
+    # ou: python -m iot_platform.demo_live
     ```
-    Consulte o passo a passo da apresentação em [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md).
+    Por padrão injeta também `1` payload inválido para demonstrar o isolamento automático na DLQ (`iot.sensors.dlq`). Consulte o passo a passo da apresentação em [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md) e veja os atalhos no [Makefile](Makefile).
 
 ## Testes e Qualidade
 
