@@ -47,13 +47,13 @@ E deixe estas abas abertas no navegador:
   `ingest_bronze_and_nosql >> transform_bronze_to_silver >> aggregate_silver_to_gold >> validate_gold_outputs >> run_data_quality_checks`
 
 ### Bloco C — Streaming Kafka, Alertas, Data Quality e Demonstração ao Vivo (Entrega 3)
-- Rodar no terminal o comando único que executa todas as etapas em sequência ao vivo:
+- Rodar no terminal o comando único (ou `make demo`) que executa todas as etapas em sequência ao vivo:
   ```bash
-  python -m iot_platform.demo_live
+  make demo
   ```
 - Explicar o que está acontecendo em tempo real nos logs `[1/6]` a `[6/6]`:
   1. Garantia dos 3 tópicos no **Apache Kafka (KRaft)**: `iot.sensors.raw`, `iot.alerts.anomalies` e `iot.sensors.dlq`.
-  2. **Produtor Streaming** enviando leituras particionadas por `machine_id`, validando contrato Pydantic e roteando falhas para DLQ com *retry* e *circuit breaker*.
+  2. **Produtor Streaming** enviando leituras particionadas por `machine_id`, validando contrato Pydantic e **injetando propositalmente 1 evento corrompido** para mostrar o isolamento automático na DLQ (`iot.sensors.dlq`) sem travar o fluxo (`stream_dlq: 1`).
   3. **Consumidor Streaming** detectando anomalias pontuais e escalonando anomalias consecutivas (`persistent_anomaly`) para `iot.alerts.anomalies`, persistindo nos bancos NoSQL e MinIO Bronze.
   4. **Spark Bronze → Silver** e **Silver → Gold** atualizando as tabelas Iceberg.
   5. **Data Quality** validando 8 regras automáticas nas 3 camadas (`Bronze`, `Silver` e `Gold`).

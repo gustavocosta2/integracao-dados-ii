@@ -15,9 +15,9 @@ def test_run_live_demo_orchestrates_all_six_stages_in_order() -> None:
         return {"topics": ["iot.sensors.raw", "iot.alerts.anomalies", "iot.sensors.dlq"]}
 
     def fake_produce(**kwargs) -> dict:
-        del kwargs
+        assert kwargs.get("inject_invalid") is True
         calls.append("produce")
-        return {"published_count": 24, "dlq_count": 0}
+        return {"published_count": 24, "dlq_count": 1}
 
     def fake_consume(**kwargs) -> dict:
         del kwargs
@@ -54,6 +54,7 @@ def test_run_live_demo_orchestrates_all_six_stages_in_order() -> None:
 
     assert calls == ["topics", "produce", "consume", "silver", "gold", "quality"]
     assert summary["stream_published"] == 24
+    assert summary["stream_dlq"] == 1
     assert summary["stream_alerts"] == 6
     assert summary["stream_escalated_alerts"] == 2
     assert summary["silver_rows"] == 24

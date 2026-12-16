@@ -28,6 +28,7 @@ def run_live_demo(
     seed: int = 42,
     anomaly_rate: float = 0.35,
     interval_seconds: float = 0.05,
+    inject_fault: bool = True,
     settings: Settings | None = None,
     ensure_topics_fn: Any = ensure_kafka_topics,
     produce_fn: Any = run_streaming_producer,
@@ -44,7 +45,11 @@ def run_live_demo(
     logger.info("[1/6] Garantindo tópicos no Apache Kafka (%s)...", resolved.kafka_bootstrap_servers)
     topics_summary = ensure_topics_fn(resolved)
 
-    logger.info("[2/6] Publicando eventos IoT em streaming em '%s'...", resolved.kafka_topic_raw)
+    logger.info(
+        "[2/6] Publicando eventos IoT em streaming em '%s' (injecao_falha_dlq=%s)...",
+        resolved.kafka_topic_raw,
+        inject_fault,
+    )
     producer_summary = produce_fn(
         count_per_sensor=count_per_sensor,
         seed=seed,
@@ -52,6 +57,7 @@ def run_live_demo(
         rounds=1,
         interval_seconds=interval_seconds,
         batch_prefix=demo_prefix,
+        inject_invalid=inject_fault,
         settings=resolved,
     )
 
@@ -79,6 +85,7 @@ def run_live_demo(
         "demo_prefix": demo_prefix,
         "kafka_topics": topics_summary.get("topics", []),
         "stream_published": producer_summary.get("published_count", 0),
+        "stream_dlq": producer_summary.get("dlq_count", 0),
         "stream_consumed": consumer_summary.get("valid_count", 0),
         "stream_alerts": consumer_summary.get("alerts_count", 0),
         "stream_escalated_alerts": consumer_summary.get("escalated_alerts_count", 0),
@@ -107,6 +114,11 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42, help="Semente aleatória.")
     parser.add_argument("--anomaly-rate", type=float, default=0.35, help="Taxa de anomalias (0..1).")
     parser.add_argument("--interval", type=float, default=0.05, help="Intervalo entre eventos (s).")
+    parser.add_argument(
+        "--no-inject-fault",
+        action="store_true",
+        help="Desabilita a injeção proposital de 1 payload inválido para a DLQ.",
+    )
     return parser.parse_args()
 
 
@@ -117,6 +129,7 @@ def main() -> int:
         seed=args.seed,
         anomaly_rate=args.anomaly_rate,
         interval_seconds=args.interval,
+        inject_fault=not args.no_inject_fault,
     )
     return 0
 
