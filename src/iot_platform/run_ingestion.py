@@ -27,6 +27,7 @@ def run_pipeline(
     seed: int = 42,
     anomaly_rate: float = 0.2,
     batch_id: str | None = None,
+    bronze_only: bool = False,
 ) -> dict:
     """Executa um ciclo completo de geração e persistência poliglota + Bronze."""
     settings = Settings()
@@ -55,6 +56,14 @@ def run_pipeline(
         bucket=settings.minio_bucket,
     )
     bronze_key = bronze_repo.write_readings_batch(readings, batch_id=resolved_batch_id)
+
+    if bronze_only:
+        return {
+            "batch_id": resolved_batch_id,
+            "readings_count": len(readings),
+            "bronze_key": bronze_key,
+            "bronze_only": True,
+        }
 
     # 2. Catálogo operacional no MongoDB
     mongo_repo = MongoCatalogRepository(uri=settings.mongo_uri, db_name=settings.mongo_db)

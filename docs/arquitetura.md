@@ -83,3 +83,24 @@ s3://iot-datalake/
 ```
 
 Cada lote gera uma chave determinística por `batch_id`, permitindo reprocessamento idempotente sem duplicar arquivos para o mesmo lote.
+
+## 5. Evolução da Arquitetura — Entrega 2 (Lakehouse, Spark, Airflow e Dashboard)
+
+Na **Entrega 2 (Pipeline)**, a camada Bronze passa a alimentar um **Data Lakehouse** completo utilizando **Apache Iceberg** sobre o MinIO (`s3a://iot-datalake/warehouse`), processado por **Apache Spark**, orquestrado pelo **Apache Airflow** e exibido em um **dashboard básico**.
+
+```mermaid
+flowchart LR
+    bronze["MinIO Bronze (JSONL bruto)"] -->|"Spark: limpeza e deduplicacao"| silver["Silver Iceberg (iot.silver.sensor_readings)"]
+    silver -->|"Spark: agregacoes de negocio"| gold["Gold Iceberg (metricas por maquina e linha)"]
+    gold -->|"SQL / Leitura"| dash["Dashboard Basico (Streamlit)"]
+    airflow["Apache Airflow (DAG)"] -.->|"Orquestra em ordem"| bronze
+    airflow -.->|"Executa job"| silver
+    airflow -.->|"Executa job"| gold
+```
+
+### Papel de cada camada adicional na Entrega 2
+- **Silver (`iot.silver.sensor_readings` — Iceberg):** lê os JSONLs da Bronze, aplica tipagem estrita (`timestamp`, `double`), remove duplicadas por `reading_id`, valida limites e usa **Hidden Partitioning** por `days(event_ts)` com suporte a transações **ACID** e **Time Travel**.
+- **Gold (`iot.gold.*` — Iceberg):** consolida tabelas analíticas prontas para consumo (ex.: média, mínimo, máximo e taxa de anomalias por máquina/hora e resumo diário por linha de produção).
+- **Orquestração (Airflow):** garante execução automatizada, ordem de dependências (`ingestão → Silver → Gold`), retries em caso de falha e reprocessamento seguro (*backfill*).
+- **Dashboard básico:** interface visual simples lendo a camada Gold para acompanhar saúde das máquinas e incidentes sem varrer os dados brutos da Bronze.
+
