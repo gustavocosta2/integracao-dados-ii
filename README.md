@@ -94,6 +94,11 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
     python -m iot_platform.streaming.producer --count 5 --rounds 2 --interval 0.2
     ```
 
+13. **Consumir streaming do Kafka, emitir alertas de anomalias e persistir em Bronze + NoSQL:**
+    ```bash
+    python -m iot_platform.streaming.consumer --max-messages 100 --consecutive-threshold 2
+    ```
+
 ## Testes e Qualidade
 
 - **Testes unitários e de regressão (sem precisar do Docker):**
