@@ -89,6 +89,11 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
     python -m iot_platform.streaming.kafka_admin
     ```
 
+12. **Publicar leituras em streaming no Kafka (com validação de contrato, retry e DLQ):**
+    ```bash
+    python -m iot_platform.streaming.producer --count 5 --rounds 2 --interval 0.2
+    ```
+
 ## Testes e Qualidade
 
 - **Testes unitários e de regressão (sem precisar do Docker):**
