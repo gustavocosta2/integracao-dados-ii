@@ -15,6 +15,7 @@ from iot_platform.dashboard.data_loader import (
     compute_kpis,
     fetch_active_redis_alerts,
     fetch_gold_frames,
+    fetch_recent_kafka_alerts,
     filter_machine_metrics,
     summarize_by_machine,
 )
@@ -126,6 +127,21 @@ def test_streamlit_app_renders_without_errors(monkeypatch: pytest.MonkeyPatch) -
         ]
     )
 
+    sample_kafka_alerts = pd.DataFrame(
+        [
+            {
+                "machine_id": "M4",
+                "sensor_id": "S6",
+                "sensor_type": "vibracao",
+                "value": 7.8,
+                "severity": "critical",
+                "alert_type": "persistent_anomaly",
+                "consecutive_anomalies": 2,
+                "event_ts": "2026-12-10T12:00:00+00:00",
+            }
+        ]
+    )
+
     st.cache_data.clear()
     monkeypatch.setattr(
         "iot_platform.dashboard.data_loader.fetch_gold_frames",
@@ -134,6 +150,10 @@ def test_streamlit_app_renders_without_errors(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(
         "iot_platform.dashboard.data_loader.fetch_active_redis_alerts",
         lambda: sample_alerts,
+    )
+    monkeypatch.setattr(
+        "iot_platform.dashboard.data_loader.fetch_recent_kafka_alerts",
+        lambda: sample_kafka_alerts,
     )
 
     app_path = Path(__file__).resolve().parents[1] / "src" / "iot_platform" / "dashboard" / "app.py"
@@ -153,9 +173,11 @@ def test_streamlit_app_renders_without_errors(monkeypatch: pytest.MonkeyPatch) -
 def test_fetch_gold_frames_and_redis_alerts_integration() -> None:
     machine_df, line_df = fetch_gold_frames()
     alerts_df = fetch_active_redis_alerts()
+    kafka_alerts_df = fetch_recent_kafka_alerts()
 
     assert not machine_df.empty
     assert not line_df.empty
     assert {"machine_id", "anomaly_rate_pct", "avg_value"}.issubset(machine_df.columns)
     assert {"line_id", "anomaly_rate_pct"}.issubset(line_df.columns)
     assert {"machine_id", "sensor_id", "status"}.issubset(alerts_df.columns)
+    assert {"machine_id", "severity", "alert_type"}.issubset(kafka_alerts_df.columns)

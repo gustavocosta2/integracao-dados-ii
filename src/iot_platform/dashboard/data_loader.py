@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
 
 import pandas as pd
+from kafka import KafkaConsumer
+from kafka.errors import KafkaError
 from py4j.protocol import Py4JError
 from redis.exceptions import RedisError
 
@@ -16,6 +19,16 @@ from iot_platform.storage.redis_repo import RedisStateRepository
 logger = logging.getLogger(__name__)
 
 ALERT_COLUMNS = ["machine_id", "sensor_id", "sensor_type", "value", "status", "event_ts"]
+KAFKA_ALERT_COLUMNS = [
+    "machine_id",
+    "sensor_id",
+    "sensor_type",
+    "value",
+    "severity",
+    "alert_type",
+    "consecutive_anomalies",
+    "event_ts",
+]
 
 
 def _normalize_numeric_columns(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
@@ -119,6 +132,53 @@ def fetch_active_redis_alerts(settings: Settings | None = None) -> pd.DataFrame:
     if not rows:
         return pd.DataFrame(columns=ALERT_COLUMNS)
     return pd.DataFrame(rows, columns=ALERT_COLUMNS).sort_values("machine_id").reset_index(drop=True)
+
+
+def fetch_recent_kafka_alerts(
+    settings: Settings | None = None,
+    limit: int = 25,
+    timeout_ms: int = 1200,
+) -> pd.DataFrame:
+    """Lê alertas recentes diretamente do tópico Kafka `iot.alerts.anomalies`."""
+    resolved = settings or Settings()
+    consumer: KafkaConsumer | None = None
+    try:
+        consumer = KafkaConsumer(
+            resolved.kafka_topic_alerts,
+            bootstrap_servers=list(resolved.kafka_bootstrap_servers),
+            group_id=None,
+            auto_offset_reset="earliest",
+            consumer_timeout_ms=timeout_ms,
+            request_timeout_ms=max(timeout_ms + 1000, 3000),
+            value_deserializer=lambda v: json.loads(v.decode("utf-8")),
+        )
+        rows: list[dict[str, Any]] = []
+        for msg in consumer:
+            if not isinstance(msg.value, dict):
+                continue
+            rows.append(
+                {
+                    "machine_id": msg.value.get("machine_id", ""),
+                    "sensor_id": msg.value.get("sensor_id", ""),
+                    "sensor_type": msg.value.get("sensor_type", ""),
+                    "value": msg.value.get("value", ""),
+                    "severity": msg.value.get("severity", ""),
+                    "alert_type": msg.value.get("alert_type", ""),
+                    "consecutive_anomalies": msg.value.get("consecutive_anomalies", 1),
+                    "event_ts": msg.value.get("event_ts", ""),
+                }
+            )
+    except (KafkaError, ValueError, OSError) as exc:
+        logger.warning("Nao foi possivel consultar alertas no Kafka: %s", exc)
+        return pd.DataFrame(columns=KAFKA_ALERT_COLUMNS)
+    finally:
+        if consumer is not None:
+            consumer.close()
+
+    if not rows:
+        return pd.DataFrame(columns=KAFKA_ALERT_COLUMNS)
+    recent_df = pd.DataFrame(rows[-limit:], columns=KAFKA_ALERT_COLUMNS)
+    return recent_df.sort_values("event_ts", ascending=False).reset_index(drop=True)
 
 
 def filter_machine_metrics(
