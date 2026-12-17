@@ -40,6 +40,11 @@ As principais escolhas arquiteturais foram documentadas antes da implementação
 4. **ADR 0004:** Data Lakehouse com Apache Iceberg, PySpark e orquestração em Apache Airflow;
 5. **ADR 0005:** Arquitetura orientada a eventos com Apache Kafka KRaft, DLQ e testes de qualidade.
 
+A Figura 1 resume o fluxo macro entre todas as camadas da aplicação.
+
+![Arquitetura Geral da Plataforma IoT Industrial](imagens/arquitetura-geral.png)  
+*Figura 1: Visão macro da arquitetura integrando origem, streaming Kafka, bancos NoSQL, Lakehouse Iceberg e consumo.*
+
 ---
 
 ## 3. Entrega 1: Fundação, Modelagem NoSQL e Camada Bronze
@@ -54,10 +59,10 @@ Na primeira etapa foi construída a base de persistência poliglota em [`src/iot
 | **Neo4j** | Grafo | Topologia física (`Linha`, `Maquina`, `Sensor`, `Peca`) e alertas | Travessias Cypher `[:DEPENDE_DE*1..3]` para análise de impacto em cascata |
 | **MinIO (S3)** | Object Storage | Camada Bronze com leituras originais em JSONL | Particionamento temporal (`year/month/day/hour`) e chave determinística por `batch_id` para evitar duplicidade no reprocessamento |
 
-A Figura 1 mostra o bucket `iot-datalake` no MinIO Console contendo a pasta `bronze/` (arquivos JSONL brutos) ao lado da pasta `warehouse/` gerada posteriormente pelo Lakehouse.
+A Figura 2 mostra o bucket `iot-datalake` no MinIO Console contendo a pasta `bronze/` (arquivos JSONL brutos) ao lado da pasta `warehouse/` gerada posteriormente pelo Lakehouse.
 
 ![Bucket iot-datalake no MinIO Console](imagens/minio-datalake.png)  
-*Figura 1: Estrutura do bucket `iot-datalake` no MinIO Console separando camada Bronze e warehouse Iceberg.*
+*Figura 2: Estrutura do bucket `iot-datalake` no MinIO Console separando camada Bronze e warehouse Iceberg.*
 
 ---
 
@@ -74,7 +79,7 @@ O processamento em PySpark 4.0.1 foi dividido em dois jobs:
 
 ### 4.2 Orquestração no Apache Airflow
 
-A execução em lote foi automatizada na DAG `iot_medallion_pipeline` ([`dags/iot_medallion_pipeline.py`](../dags/iot_medallion_pipeline.py)) com agendamento horário (`@hourly`), `max_active_runs=1` e até duas tentativas automáticas em caso de falha transitória. A cadeia completa executa cinco tarefas sequenciais, conforme exibido na Figura 2:
+A execução em lote foi automatizada na DAG `iot_medallion_pipeline` ([`dags/iot_medallion_pipeline.py`](../dags/iot_medallion_pipeline.py)) com agendamento horário (`@hourly`), `max_active_runs=1` e até duas tentativas automáticas em caso de falha transitória. A cadeia completa executa cinco tarefas sequenciais, conforme exibido na Figura 3:
 
 1. `ingest_bronze_and_nosql`: gera e persiste o lote na camada Bronze e nos bancos NoSQL;
 2. `transform_bronze_to_silver`: executa o job Spark até a Silver Iceberg;
@@ -83,7 +88,7 @@ A execução em lote foi automatizada na DAG `iot_medallion_pipeline` ([`dags/io
 5. `run_data_quality_checks`: executa a suíte de qualidade nas três camadas.
 
 ![Grafo da DAG no Apache Airflow](imagens/airflow-dag.png)  
-*Figura 2: Visão em grafo da DAG `iot_medallion_pipeline` no Apache Airflow mostrando as cinco etapas encadeadas.*
+*Figura 3: Visão em grafo da DAG `iot_medallion_pipeline` no Apache Airflow mostrando as cinco etapas encadeadas.*
 
 ---
 
@@ -112,10 +117,10 @@ Para permitir integração externa via HTTP sobre as bases NoSQL e o barramento 
 - `GET /impact/{part_id}`: executa a consulta de impacto em cascata no Neo4j;
 - `POST /readings`: valida o payload recebido e publica no tópico `iot.sensors.raw` (HTTP `202`), ou direciona mensagens inválidas para `iot.sensors.dlq` (HTTP `422`).
 
-A Figura 3 apresenta a documentação interativa gerada automaticamente no Swagger UI (`http://localhost:8000/docs`).
+A Figura 4 apresenta a documentação interativa gerada automaticamente no Swagger UI (`http://localhost:8000/docs`).
 
 ![Documentação Swagger UI da API REST](imagens/fastapi-swagger.png)  
-*Figura 3: Endpoints REST documentados no Swagger UI da aplicação FastAPI.*
+*Figura 4: Endpoints REST documentados no Swagger UI da aplicação FastAPI.*
 
 ### 5.3 Qualidade de Dados e Suíte de Testes
 
@@ -127,16 +132,16 @@ Além disso, a suíte em `tests/` conta com 39 testes cobrindo regras de negóci
 
 O painel em [`src/iot_platform/dashboard/app.py`](../src/iot_platform/dashboard/app.py) foi estruturado em quatro abas com gráficos interativos em Altair, mantendo tabelas brutas recolhidas em seções expansíveis:
 
-1. **Visão Geral (Gold):** KPIs agregados, gráfico de barras horizontais da taxa de anomalia por máquina/sensor, distribuição de saúde por linha de produção e gráfico de área com faixa mínima, média e máxima horária (Figura 4);
-2. **Tempo Real (Kafka + Redis):** cartões dos alertas ativos no Redis e gráfico de barras do volume de alertas consumidos do Kafka (Figura 5);
+1. **Visão Geral (Gold):** KPIs agregados, gráfico de barras horizontais da taxa de anomalia por máquina/sensor, distribuição de saúde por linha de produção e gráfico de área com faixa mínima, média e máxima horária (Figura 5);
+2. **Tempo Real (Kafka + Redis):** cartões dos alertas ativos no Redis e gráfico de barras do volume de alertas consumidos do Kafka (Figura 6);
 3. **Impacto em Grafo (Neo4j):** seletor interativo de peça crítica exibindo máquinas paradas em cascata;
 4. **Time Travel (Iceberg):** gráfico temporal com o acumulado de registros por commit na tabela Silver.
 
 ![Aba Visão Geral do Dashboard Streamlit](imagens/streamlit-visao-geral.png)  
-*Figura 4: Aba Visão Geral do dashboard Streamlit exibindo KPIs e gráficos Altair da camada Gold.*
+*Figura 5: Aba Visão Geral do dashboard Streamlit exibindo KPIs e gráficos Altair da camada Gold.*
 
 ![Aba Tempo Real do Dashboard Streamlit](imagens/streamlit-tempo-real.png)  
-*Figura 5: Aba Tempo Real com alertas ativos no Redis e distribuição de alertas streaming no Kafka.*
+*Figura 6: Aba Tempo Real com alertas ativos no Redis e distribuição de alertas streaming no Kafka.*
 
 ---
 
@@ -150,7 +155,7 @@ Os resultados verificados após as implementações finais foram:
 - **Testes offline (`make test`):** 29 testes aprovados (e 10 testes de integração aguardando `RUN_INTEGRATION_TESTS=1`).
 - **Suíte completa com Docker ativo (`make test-int`):** todos os 39 testes aprovados em 91,91s, cobrindo Kafka, MongoDB, Redis, Cassandra, Neo4j, MinIO, Spark Iceberg, Data Quality, Streamlit e FastAPI.
 - **Execução real da demonstração (`make demo`):** publicação de eventos válidos em `iot.sensors.raw`, isolamento do payload inválido em `iot.sensors.dlq` (`stream_dlq: 1`), persistência poliglota, atualização das tabelas Silver e Gold e aprovação dos 8 checks de Data Quality (`passed=True`, `failed=0`).
-- **Painel consolidado no Streamlit:** durante a inspeção visual registrada na Figura 4, o ambiente acumulava `3.936` leituras analisadas (`2.991` normais, `450` em atenção e `495` críticas, taxa média de anomalia de `24,01%`).
+- **Painel consolidado no Streamlit:** durante a inspeção visual registrada na Figura 5, o ambiente acumulava `3.936` leituras analisadas (`2.991` normais, `450` em atenção e `495` críticas, taxa média de anomalia de `24,01%`).
 
 ---
 

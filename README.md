@@ -20,6 +20,10 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
 2. **Entrega 2 — Pipeline (Semana 10):** jobs Spark (`Bronze → Silver → Gold`), DAGs Airflow e dashboard básico.
 3. **Entrega 3 — Integração Final (Semana 15):** pipeline streaming, alertas de anomalias, testes de qualidade, documentação completa e demonstração ao vivo.
 
+## Visão Geral da Arquitetura
+
+![Arquitetura Geral da Plataforma IoT Industrial](docs/imagens/arquitetura-geral.png)
+
 ## Visualização do Painel (Streamlit)
 
 O dashboard consolidado consome a camada Gold (Apache Iceberg), alertas em tempo real no Kafka e Redis, impacto em grafo no Neo4j e histórico de snapshots Iceberg:
