@@ -56,6 +56,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    - **Spark Master UI (Cluster Spark):** http://localhost:18080
    - **Apache Airflow UI (Orquestração DAG):** http://localhost:18082 (`admin` / `admin`)
    - **Dashboard Streamlit (Camada Gold):** http://localhost:8501 (quando iniciado localmente)
+   - **API REST FastAPI (Swagger UI):** http://localhost:8000/docs (quando iniciada localmente)
    - **Apache Kafka Broker (KRaft - Streaming):** `localhost:9092` (interno Docker: `kafka:29092`)
 
 6. **Verificar Apache Spark + Iceberg lendo a camada Bronze (Entrega 2):**
@@ -111,6 +112,13 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
     # ou: python -m iot_platform.demo_live
     ```
     Por padrão injeta também `1` payload inválido para demonstrar o isolamento automático na DLQ (`iot.sensors.dlq`). Consulte o passo a passo da apresentação em [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md) e veja os atalhos no [Makefile](Makefile).
+
+16. **Subir a API REST FastAPI (Entrega 3 — Swagger + integração NoSQL/Kafka):**
+    ```bash
+    make api
+    # ou: python -m iot_platform.api.app
+    ```
+    Acesse http://localhost:8000/docs para testar endpoints como `/machines`, `/sensors/S1/latest`, `/impact/P1` e `POST /readings`.
 
 ## Testes e Qualidade
 

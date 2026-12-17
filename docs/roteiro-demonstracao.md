@@ -20,6 +20,7 @@ streamlit run src/iot_platform/dashboard/app.py
 
 E deixe estas abas abertas no navegador:
 - **Streamlit (Dashboard Final):** http://localhost:8501
+- **API REST FastAPI (Swagger UI):** http://localhost:8000/docs (inicie com `make api`)
 - **MinIO Console (Bronze e Iceberg Warehouse):** http://localhost:9001 (`minioadmin` / `minioadmin`)
 - **Apache Airflow (Orquestração DAG):** http://localhost:18082 (`admin` / `admin`)
 - **Neo4j Browser (Topologia e Alertas em Grafo):** http://localhost:7474 (`neo4j` / `iot_neo4j_pass`)
@@ -61,6 +62,7 @@ E deixe estas abas abertas no navegador:
   - os novos KPIs da camada Gold (`Apache Iceberg`);
   - os alertas recentes vindos do Kafka e ativos no Redis;
   - o **simulador de impacto em grafo (Neo4j)** selecionando uma peça (ex.: `P1`) e o histórico de **Snapshots / Time Travel (Iceberg)**.
+- Opcionalmente abrir o **Swagger UI da API REST** (`http://localhost:8000/docs`) para mostrar os endpoints integrados aos bancos (`GET /machines`, `GET /sensors/S1/latest`, `GET /impact/P1`) e envio de leitura direto para o Kafka via `POST /readings`.
 
 ### Bloco D — Testes Automatizados (Evidência de Qualidade)
 - Mostrar rapidamente a execução da suíte completa de testes unitários, regressão, UI e integração:
