@@ -3,7 +3,7 @@ PYTEST := .venv/bin/pytest
 RUFF := .venv/bin/ruff
 STREAMLIT := .venv/bin/streamlit
 
-.PHONY: help up down ps demo demo-sem-falha dashboard quality lint test test-int
+.PHONY: help up down ps demo demo-sem-falha dashboard api quality lint test test-int
 
 help:
 	@echo "Comandos disponiveis:"
@@ -13,6 +13,7 @@ help:
 	@echo "  make demo          - Executa demonstracao ao vivo completa (com injecao DLQ)"
 	@echo "  make demo-sem-falha - Executa demonstracao ao vivo sem injetar payload invalido"
 	@echo "  make dashboard     - Abre o dashboard Streamlit em http://localhost:8501"
+	@echo "  make api           - Sobe a API REST FastAPI em http://localhost:8000/docs"
 	@echo "  make quality       - Executa checks de Data Quality (Bronze, Silver e Gold)"
 	@echo "  make lint          - Executa Ruff check em src, tests e dags"
 	@echo "  make test          - Executa testes unitarios, regressao e UI"
@@ -35,6 +36,9 @@ demo-sem-falha:
 
 dashboard:
 	$(STREAMLIT) run src/iot_platform/dashboard/app.py
+
+api:
+	$(PYTHON) -m iot_platform.api.app
 
 quality:
 	$(PYTHON) -m iot_platform.quality.checks

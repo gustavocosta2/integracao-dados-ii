@@ -155,3 +155,15 @@ class MongoCatalogRepository:
     def explain_sensors_by_machine(self, machine_id: str) -> dict[str, Any]:
         """Executa explain('executionStats') para comprovar uso de índice (IXSCAN)."""
         return self.db.sensors.find({"machine_id": machine_id}).explain()
+
+    def list_machines(self, line_id: str | None = None) -> list[dict[str, Any]]:
+        """Lista máquinas do catálogo operacional filtrando opcionalmente por linha."""
+        query = {"line_id": line_id} if line_id else {}
+        docs = list(self.db.machines.find(query, {"_id": 0}).sort("machine_id", ASCENDING))
+        return docs
+
+    def list_sensors(self, machine_id: str | None = None) -> list[dict[str, Any]]:
+        """Lista sensores cadastrados filtrando opcionalmente por máquina."""
+        query = {"machine_id": machine_id} if machine_id else {}
+        docs = list(self.db.sensors.find(query, {"_id": 0}).sort("sensor_id", ASCENDING))
+        return docs

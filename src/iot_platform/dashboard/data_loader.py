@@ -123,21 +123,7 @@ def fetch_active_redis_alerts(settings: Settings | None = None) -> pd.DataFrame:
     resolved = settings or Settings()
     repo = RedisStateRepository(host=resolved.redis_host, port=resolved.redis_port)
     try:
-        rows: list[dict[str, Any]] = []
-        for key in repo.client.scan_iter("alert:active:*"):
-            payload = repo.client.hgetall(key)
-            if not payload:
-                continue
-            rows.append(
-                {
-                    "machine_id": key.rsplit(":", 1)[-1],
-                    "sensor_id": payload.get("sensor_id", ""),
-                    "sensor_type": payload.get("sensor_type", ""),
-                    "value": payload.get("value", ""),
-                    "status": payload.get("status", ""),
-                    "event_ts": payload.get("event_ts", ""),
-                }
-            )
+        rows = repo.list_active_alerts()
     except (RedisError, OSError) as exc:
         logger.warning("Nao foi possivel consultar alertas no Redis: %s", exc)
         return pd.DataFrame(columns=ALERT_COLUMNS)
@@ -146,7 +132,7 @@ def fetch_active_redis_alerts(settings: Settings | None = None) -> pd.DataFrame:
 
     if not rows:
         return pd.DataFrame(columns=ALERT_COLUMNS)
-    return pd.DataFrame(rows, columns=ALERT_COLUMNS).sort_values("machine_id").reset_index(drop=True)
+    return pd.DataFrame(rows, columns=ALERT_COLUMNS)
 
 
 def fetch_recent_kafka_alerts(

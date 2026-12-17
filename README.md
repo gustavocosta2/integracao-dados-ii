@@ -5,6 +5,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
 ## Arquitetura e Entregas
 
 - Documentação completa da arquitetura: [docs/arquitetura.md](docs/arquitetura.md)
+- Relatório técnico final: [docs/relatorio-tecnico-final.md](docs/relatorio-tecnico-final.md)
 - Catálogo da fábrica (máquinas, peças, sensores e faixas): [docs/dominio-fabrica.md](docs/dominio-fabrica.md)
 - Roteiro de apresentação e demonstração ao vivo: [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md)
 - Registros de Decisão Arquitetural (ADRs):
@@ -18,6 +19,16 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
 1. **Entrega 1 — Fundação (Semana 5):** infraestrutura Docker (`MinIO`, `MongoDB`, `Redis`, `Cassandra`, `Neo4j`), simulador de sensores IoT, modelagem NoSQL orientada a consultas e ingestão idempotente na camada Bronze.
 2. **Entrega 2 — Pipeline (Semana 10):** jobs Spark (`Bronze → Silver → Gold`), DAGs Airflow e dashboard básico.
 3. **Entrega 3 — Integração Final (Semana 15):** pipeline streaming, alertas de anomalias, testes de qualidade, documentação completa e demonstração ao vivo.
+
+## Visão Geral da Arquitetura
+
+![Arquitetura Geral da Plataforma IoT Industrial](docs/imagens/arquitetura-geral.png)
+
+## Visualização do Painel (Streamlit)
+
+O dashboard consolidado consome a camada Gold (Apache Iceberg), alertas em tempo real no Kafka e Redis, impacto em grafo no Neo4j e histórico de snapshots Iceberg:
+
+![Dashboard Streamlit com gráficos Altair da camada Gold](docs/imagens/streamlit-visao-geral.png)
 
 ## Pré-requisitos
 
@@ -56,6 +67,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
    - **Spark Master UI (Cluster Spark):** http://localhost:18080
    - **Apache Airflow UI (Orquestração DAG):** http://localhost:18082 (`admin` / `admin`)
    - **Dashboard Streamlit (Camada Gold):** http://localhost:8501 (quando iniciado localmente)
+   - **API REST FastAPI (Swagger UI):** http://localhost:8000/docs (quando iniciada localmente)
    - **Apache Kafka Broker (KRaft - Streaming):** `localhost:9092` (interno Docker: `kafka:29092`)
 
 6. **Verificar Apache Spark + Iceberg lendo a camada Bronze (Entrega 2):**
@@ -111,6 +123,13 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
     # ou: python -m iot_platform.demo_live
     ```
     Por padrão injeta também `1` payload inválido para demonstrar o isolamento automático na DLQ (`iot.sensors.dlq`). Consulte o passo a passo da apresentação em [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md) e veja os atalhos no [Makefile](Makefile).
+
+16. **Subir a API REST FastAPI (Entrega 3 — Swagger + integração NoSQL/Kafka):**
+    ```bash
+    make api
+    # ou: python -m iot_platform.api.app
+    ```
+    Acesse http://localhost:8000/docs para testar endpoints como `/machines`, `/sensors/S1/latest`, `/impact/P1` e `POST /readings`.
 
 ## Testes e Qualidade
 

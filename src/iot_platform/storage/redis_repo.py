@@ -76,3 +76,23 @@ class RedisStateRepository:
     def get_latest_sensor_state(self, sensor_id: str) -> dict[str, str]:
         """Retorna a última leitura armazenada para um sensor."""
         return self.client.hgetall(f"sensor:latest:{sensor_id}")
+
+    def list_active_alerts(self) -> list[dict[str, str]]:
+        """Lista todos os alertas ativos (`alert:active:*`) ordenados por máquina."""
+        items: list[dict[str, str]] = []
+        for key in self.client.scan_iter("alert:active:*"):
+            payload = self.client.hgetall(key)
+            if not payload:
+                continue
+            items.append(
+                {
+                    "machine_id": key.rsplit(":", 1)[-1],
+                    "sensor_id": payload.get("sensor_id", ""),
+                    "sensor_type": payload.get("sensor_type", ""),
+                    "value": payload.get("value", ""),
+                    "status": payload.get("status", ""),
+                    "event_ts": payload.get("event_ts", ""),
+                }
+            )
+        items.sort(key=lambda item: item["machine_id"])
+        return items
