@@ -4,7 +4,7 @@
 **Curso:** Ciência de Dados e Inteligência Artificial  
 **Disciplina:** Integração de Dados II  
 **Professor:** Ricardo Carlini Sperandio  
-**Autor:** Gustavo Costa  
+**Autores:** Gustavo Costa e João Paulo  
 **Período:** 2026/1
 
 ---
