@@ -5,6 +5,7 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
 ## Arquitetura e Entregas
 
 - Documentação completa da arquitetura: [docs/arquitetura.md](docs/arquitetura.md)
+- Relatório técnico final: [docs/relatorio-tecnico-final.md](docs/relatorio-tecnico-final.md)
 - Catálogo da fábrica (máquinas, peças, sensores e faixas): [docs/dominio-fabrica.md](docs/dominio-fabrica.md)
 - Roteiro de apresentação e demonstração ao vivo: [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md)
 - Registros de Decisão Arquitetural (ADRs):
@@ -18,6 +19,12 @@ Repositório do Projeto Integrador da disciplina **Integração de Dados II** (C
 1. **Entrega 1 — Fundação (Semana 5):** infraestrutura Docker (`MinIO`, `MongoDB`, `Redis`, `Cassandra`, `Neo4j`), simulador de sensores IoT, modelagem NoSQL orientada a consultas e ingestão idempotente na camada Bronze.
 2. **Entrega 2 — Pipeline (Semana 10):** jobs Spark (`Bronze → Silver → Gold`), DAGs Airflow e dashboard básico.
 3. **Entrega 3 — Integração Final (Semana 15):** pipeline streaming, alertas de anomalias, testes de qualidade, documentação completa e demonstração ao vivo.
+
+## Visualização do Painel (Streamlit)
+
+O dashboard consolidado consome a camada Gold (Apache Iceberg), alertas em tempo real no Kafka e Redis, impacto em grafo no Neo4j e histórico de snapshots Iceberg:
+
+![Dashboard Streamlit com gráficos Altair da camada Gold](docs/imagens/streamlit-visao-geral.png)
 
 ## Pré-requisitos
 
